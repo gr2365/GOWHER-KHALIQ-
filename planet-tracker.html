@@ -113,7 +113,7 @@
     .camera-view { position: fixed; inset: 0; z-index: 20; overflow: hidden; background: #020617; }
     .camera-view video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
     #cameraOverlay { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; touch-action: none; }
-    .camera-guide { position: absolute; top: 16px; left: 50%; width: min(620px,calc(100% - 24px)); transform: translateX(-50%); padding: 12px 16px; border: 1px solid #e2e8f066; border-radius: 16px; color: white; background: #020617d9; text-align: center; text-shadow: 0 1px 5px #000; }
+    .camera-guide { position: absolute; top: 16px; left: 50%; width: min(620px,calc(100% - 24px)); max-height: calc(100vh - 100px); overflow-y: auto; transform: translateX(-50%); padding: 12px 16px; border: 1px solid #e2e8f066; border-radius: 16px; color: white; background: #020617eF; text-align: center; text-shadow: 0 1px 5px #000; }
     .camera-guide strong { color: #67e8f9; }
     .camera-moon { display: block; margin-top: 6px; color: #e9d5ff; font-weight: 700; }
     .camera-target-list { display: flex; justify-content: center; flex-wrap: wrap; gap: 5px; max-height: 82px; overflow-y: auto; margin-top: 8px; }
@@ -425,7 +425,6 @@
     function describeApparentMotion(target) {
       if (!Number.isFinite(target.nextAzimuth) || !Number.isFinite(target.nextAltitude)) return "Motion estimate unavailable.";
       const dAz = ((target.nextAzimuth - target.azimuth + 540) % 360) - 180;
-      const avgAlt = (target.altitude + target.nextAltitude) / 2 * Math.PI / 180;
       const alt1 = target.altitude * Math.PI / 180;
       const alt2 = target.nextAltitude * Math.PI / 180;
       const azDelta = dAz * Math.PI / 180;
