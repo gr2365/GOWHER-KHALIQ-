@@ -113,7 +113,10 @@
     .camera-view { position: fixed; inset: 0; z-index: 20; overflow: hidden; background: #020617; }
     .camera-view video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
     #cameraOverlay { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; touch-action: none; }
-    .camera-guide { position: absolute; top: 16px; left: 50%; width: min(620px,calc(100% - 24px)); max-height: calc(100vh - 100px); overflow-y: auto; transform: translateX(-50%); padding: 12px 16px; border: 1px solid #e2e8f066; border-radius: 16px; color: white; background: #020617eF; text-align: center; text-shadow: 0 1px 5px #000; }
+    .camera-guide-toggle { position: absolute; top: max(14px,env(safe-area-inset-top)); right: 14px; z-index: 4; padding: 10px 15px; border: 1px solid #67e8f9aa; border-radius: 999px; color: white; background: #020617eF; box-shadow: 0 4px 20px #0009; font: 800 14px system-ui; cursor: pointer; }
+    .camera-guide-toggle[aria-expanded="true"] { color: #07111f; background: linear-gradient(135deg,#67e8f9,#c4b5fd); }
+    .camera-guide { position: absolute; top: max(64px,calc(env(safe-area-inset-top) + 56px)); right: 14px; width: min(620px,calc(100% - 28px)); max-height: calc(100vh - 150px); overflow-y: auto; padding: 12px 16px; border: 1px solid #e2e8f066; border-radius: 16px; color: white; background: #020617ef; text-align: center; text-shadow: 0 1px 5px #000; }
+    .camera-guide[hidden] { display: none; }
     .camera-guide strong { color: #67e8f9; }
     .camera-moon { display: block; margin-top: 6px; color: #e9d5ff; font-weight: 700; }
     .camera-target-list { display: flex; justify-content: center; flex-wrap: wrap; gap: 5px; max-height: 82px; overflow-y: auto; margin-top: 8px; }
@@ -222,8 +225,9 @@
   </main>
   <section id="cameraView" class="camera-view" hidden aria-label="Camera sky view">
     <video id="cameraVideo" autoplay playsinline muted></video>
-    <canvas id="cameraOverlay" aria-label="Calculated planet directions shown with detailed planet icons"></canvas>
-    <div class="camera-guide"><strong>Planet sky guide</strong><br><span id="cameraStatus">Point your phone slowly across the sky.</span><div id="cameraTargetList" class="camera-target-list" aria-label="Select a planet or the Moon"></div><div id="cameraSelection" class="camera-selection" aria-live="polite" hidden><strong id="cameraSelectionTitle"></strong><p id="cameraSelectionPosition"></p><p id="cameraSelectionInfo"></p><p id="cameraSelectionMotion"></p></div><span class="camera-moon" id="cameraMoonInfo">Moon location appears after camera and location access.</span><span class="camera-note">Arrows show calculated apparent drift over 10 minutes with your phone held still. Tap an icon or name for details. Sky markers are calculated, not camera-detected.</span></div>
+    <canvas id="cameraOverlay" aria-label="Calculated directions of planets, stars, and nearby galaxies"></canvas>
+    <button id="cameraGuideToggle" class="camera-guide-toggle" type="button" aria-expanded="false" aria-controls="cameraGuide">✦ Sky guide</button>
+    <div id="cameraGuide" class="camera-guide" hidden><strong>Planets, nearby stars &amp; galaxies</strong><br><span id="cameraStatus">Point your phone slowly across the sky.</span><div id="cameraTargetList" class="camera-target-list" aria-label="Select a planet, star, or galaxy"></div><div id="cameraSelection" class="camera-selection" aria-live="polite" hidden><strong id="cameraSelectionTitle"></strong><p id="cameraSelectionPosition"></p><p id="cameraSelectionInfo"></p><p id="cameraSelectionMotion"></p></div><span class="camera-moon" id="cameraMoonInfo">Moon location appears after camera and location access.</span><span class="camera-note">Arrows show calculated apparent drift over 10 minutes with your phone held still. Tap an icon or name for details. Catalogue markers are calculated directions, not camera detections; visibility depends on sky conditions and brightness.</span></div>
     <button id="closeCamera" class="camera-close" type="button">Close camera</button>
   </section>
   <footer>Positions calculated in your browser with Astronomy Engine (MIT-licensed). They are approximate ephemeris results for education, not navigation.</footer>
@@ -238,6 +242,17 @@
       { name: "Saturn", body: "Saturn", color: "#fde68a", info: "The ringed gas giant.", structure: "Saturn is mostly hydrogen and helium. Models describe molecular gas above a deep metallic-hydrogen region and a likely diffuse heavy-element core.", layers: ["Cloud-forming atmosphere", "Molecular hydrogen and helium", "Metallic hydrogen-rich interior", "Diffuse heavy-element core region"], caveat: "Saturn has no solid surface; internal boundaries and the core’s exact form are uncertain." },
       { name: "Uranus", body: "Uranus", color: "#67e8f9", info: "An ice giant with an extreme axial tilt.", structure: "Uranus is an ice giant: a hydrogen-helium atmosphere surrounds a deep, hot interior rich in water, ammonia and methane under high pressure.", layers: ["Hydrogen-helium atmosphere", "Hot water-ammonia-methane-rich interior", "Possible rocky center"], caveat: "‘Ices’ here means planetary-science materials, not necessarily frozen solid ice. Uranus’s interior is not directly mapped; layers are model-based." },
       { name: "Neptune", body: "Neptune", color: "#4f83ff", info: "The most distant recognized planet.", structure: "Neptune is an ice giant with a hydrogen-helium atmosphere above a deep, hot interior rich in water, ammonia and methane under high pressure.", layers: ["Hydrogen-helium atmosphere", "Hot water-ammonia-methane-rich interior", "Possible rocky center"], caveat: "‘Ices’ describes materials in planetary science, not necessarily frozen solid ice. Neptune’s internal structure is inferred from models and limited spacecraft data." }
+    ];
+    const nearbySkyObjects = [
+      { name: "Proxima Centauri", category: "star", ra: 14.49525, dec: -62.6795, distanceLightYears: 4.246, color: "#ffcf91", info: "The closest known star to the Sun. It is a faint red dwarf in the Alpha Centauri system and is not visible to the naked eye." },
+      { name: "Alpha Centauri", category: "star", ra: 14.66014, dec: -60.8339, distanceLightYears: 4.37, color: "#fff0bd", info: "A nearby two-star system; Proxima Centauri is its distant, faint companion. It is one of the nearest stellar systems to the Sun." },
+      { name: "Barnard's Star", category: "star", ra: 17.96347, dec: 4.6934, distanceLightYears: 5.96, color: "#ffb58f", info: "A nearby, faint red dwarf known for its large apparent motion across the sky. It is too dim to see without a telescope." },
+      { name: "Wolf 359", category: "star", ra: 10.94144, dec: 7.0147, distanceLightYears: 7.86, color: "#ffb58f", info: "A small, faint red dwarf among the nearest stars to the Sun; it is not visible to the naked eye." },
+      { name: "Sirius", category: "star", ra: 6.75248, dec: -16.7161, distanceLightYears: 8.6, color: "#cfeaff", info: "The brightest star in Earth's night sky, seen in the constellation Canis Major." },
+      { name: "Vega", category: "star", ra: 18.61565, dec: 38.7837, distanceLightYears: 25.0, color: "#d8eaff", info: "A bright, nearby star in the constellation Lyra and one of the brightest stars in the northern sky." },
+      { name: "Large Magellanic Cloud", category: "galaxy", ra: 5.393, dec: -69.756, distanceLightYears: 160000, color: "#f3a5ff", info: "A nearby dwarf galaxy orbiting the Milky Way, visible from much of the Southern Hemisphere." },
+      { name: "Small Magellanic Cloud", category: "galaxy", ra: 0.879, dec: -72.828, distanceLightYears: 200000, color: "#c9b5ff", info: "A nearby dwarf galaxy and companion of the Milky Way, best seen from the Southern Hemisphere." },
+      { name: "Andromeda Galaxy", category: "galaxy", ra: 0.712, dec: 41.269, distanceLightYears: 2500000, color: "#8ce9ff", info: "The nearest large spiral galaxy to the Milky Way, about 2.5 million light-years away." }
     ];
     const canvas = document.getElementById("map");
     const ctx = canvas.getContext("2d");
@@ -304,7 +319,16 @@
           const moonHorizontal = Astronomy.Horizon(now, observer, moonEquatorial.ra, moonEquatorial.dec, "normal");
           const nextMoonEquatorial = Astronomy.Equator(Astronomy.Body.Moon, future, observer, true, true);
           const nextMoonHorizontal = Astronomy.Horizon(future, observer, nextMoonEquatorial.ra, nextMoonEquatorial.dec, "normal");
-          cameraPositions.push({ name: "Moon", body: "Moon", color: "#dce4f2", info: "Earth’s natural satellite: a cratered rocky world whose changing phases are caused by its orbit around Earth.", azimuth: moonHorizontal.azimuth, altitude: moonHorizontal.altitude, nextAzimuth: nextMoonHorizontal.azimuth, nextAltitude: nextMoonHorizontal.altitude });
+          cameraPositions.push({ name: "Moon", body: "Moon", category: "moon", color: "#dce4f2", info: "Earth’s natural satellite: a cratered rocky world whose changing phases are caused by its orbit around Earth.", azimuth: moonHorizontal.azimuth, altitude: moonHorizontal.altitude, nextAzimuth: nextMoonHorizontal.azimuth, nextAltitude: nextMoonHorizontal.altitude });
+          for (const object of nearbySkyObjects) {
+            const currentVector = Astronomy.VectorFromSphere({ lat: object.dec, lon: object.ra * 15, dist: 1 }, now);
+            const currentEquatorial = Astronomy.EquatorFromVector(Astronomy.RotateVector(Astronomy.Rotation_EQJ_EQD(now), currentVector));
+            const currentHorizontal = Astronomy.Horizon(now, observer, currentEquatorial.ra, currentEquatorial.dec, "normal");
+            const futureVector = Astronomy.VectorFromSphere({ lat: object.dec, lon: object.ra * 15, dist: 1 }, future);
+            const futureEquatorial = Astronomy.EquatorFromVector(Astronomy.RotateVector(Astronomy.Rotation_EQJ_EQD(future), futureVector));
+            const futureHorizontal = Astronomy.Horizon(future, observer, futureEquatorial.ra, futureEquatorial.dec, "normal");
+            cameraPositions.push({ ...object, azimuth: currentHorizontal.azimuth, altitude: currentHorizontal.altitude, nextAzimuth: futureHorizontal.azimuth, nextAltitude: futureHorizontal.altitude });
+          }
         }
         renderCameraTargetList();
         updateMoonReadout();
@@ -391,7 +415,8 @@
         button.className = "camera-target";
         button.dataset.target = target.name;
         button.setAttribute("aria-pressed", String(target.name === selectedCameraTarget));
-        button.textContent = target.name + " · " + compassDirection(target.azimuth) + " " + target.azimuth.toFixed(0) + "°";
+        const prefix = target.category === "star" ? "★ " : target.category === "galaxy" ? "◎ " : target.category === "moon" ? "☾ " : "🪐 ";
+        button.textContent = prefix + target.name + " · " + compassDirection(target.azimuth) + " " + target.azimuth.toFixed(0) + "°";
         button.addEventListener("click", () => selectCameraTarget(target.name));
         list.appendChild(button);
       });
@@ -399,6 +424,7 @@
 
     function selectCameraTarget(name) {
       selectedCameraTarget = name;
+      setCameraGuideOpen(true);
       renderCameraTargetList();
       renderCameraSelection();
       drawCameraOverlay();
@@ -415,9 +441,12 @@
       document.getElementById("cameraSelectionTitle").textContent = target.name;
       const visibility = target.altitude >= 0 ? "above horizon" : "below horizon";
       document.getElementById("cameraSelectionPosition").textContent = "Direction " + compassDirection(target.azimuth) + " · azimuth " + target.azimuth.toFixed(1) + "° · altitude " + target.altitude.toFixed(1) + "° (" + visibility + ")";
-      const info = target.info || "";
+      const type = target.category === "star" ? "Star" : target.category === "galaxy" ? "Galaxy" : target.category === "moon" ? "Natural satellite" : "Planet";
+      const info = type + ". " + (target.info || "");
       const structure = target.structure ? " " + target.structure : "";
-      const distance = Number.isFinite(target.distance) ? " Sun distance " + target.distance.toFixed(3) + " AU." : "";
+      let distance = "";
+      if (Number.isFinite(target.distanceLightYears)) distance = " Distance: " + target.distanceLightYears.toLocaleString() + " light-years.";
+      else if (Number.isFinite(target.distance)) distance = " Sun distance: " + target.distance.toFixed(3) + " AU.";
       document.getElementById("cameraSelectionInfo").textContent = info + structure + distance;
       document.getElementById("cameraSelectionMotion").textContent = describeApparentMotion(target);
     }
@@ -579,6 +608,77 @@
       cameraCtx.restore();
     }
 
+    function drawStarIcon(target, x, y) {
+      const pulse = cameraCtx.createRadialGradient(x, y, 1, x, y, 19);
+      pulse.addColorStop(0, target.color + "dd");
+      pulse.addColorStop(0.35, target.color + "77");
+      pulse.addColorStop(1, target.color + "00");
+      cameraCtx.save();
+      cameraCtx.fillStyle = pulse;
+      cameraCtx.beginPath();
+      cameraCtx.arc(x, y, 19, 0, Math.PI * 2);
+      cameraCtx.fill();
+      cameraCtx.shadowColor = target.color;
+      cameraCtx.shadowBlur = 18;
+      cameraCtx.strokeStyle = "#fff7dd";
+      cameraCtx.fillStyle = "#ffffff";
+      cameraCtx.lineWidth = 2;
+      cameraCtx.beginPath();
+      cameraCtx.moveTo(x, y - 11);
+      cameraCtx.lineTo(x + 2.2, y - 2.2);
+      cameraCtx.lineTo(x + 11, y);
+      cameraCtx.lineTo(x + 2.2, y + 2.2);
+      cameraCtx.lineTo(x, y + 11);
+      cameraCtx.lineTo(x - 2.2, y + 2.2);
+      cameraCtx.lineTo(x - 11, y);
+      cameraCtx.lineTo(x - 2.2, y - 2.2);
+      cameraCtx.closePath();
+      cameraCtx.fill();
+      cameraCtx.beginPath();
+      cameraCtx.arc(x, y, 2.5, 0, Math.PI * 2);
+      cameraCtx.fillStyle = target.color;
+      cameraCtx.fill();
+      cameraCtx.restore();
+    }
+
+    function drawGalaxyIcon(target, x, y) {
+      cameraCtx.save();
+      cameraCtx.translate(x, y);
+      cameraCtx.rotate(-0.3);
+      cameraCtx.shadowColor = target.color;
+      cameraCtx.shadowBlur = 18;
+      const glow = cameraCtx.createRadialGradient(0, 0, 1, 0, 0, 19);
+      glow.addColorStop(0, "#fff9e6");
+      glow.addColorStop(0.22, target.color);
+      glow.addColorStop(0.72, target.color + "99");
+      glow.addColorStop(1, target.color + "00");
+      cameraCtx.fillStyle = glow;
+      cameraCtx.beginPath();
+      cameraCtx.ellipse(0, 0, 18, 8, 0, 0, Math.PI * 2);
+      cameraCtx.fill();
+      cameraCtx.shadowBlur = 0;
+      cameraCtx.strokeStyle = target.color;
+      cameraCtx.lineWidth = 1.5;
+      for (let arm = 0; arm < 2; arm++) {
+        cameraCtx.beginPath();
+        for (let step = 0; step <= 36; step++) {
+          const t = step / 36 * Math.PI * 1.7;
+          const r = 2 + step / 36 * 15;
+          const angle = t + arm * Math.PI;
+          const px = Math.cos(angle) * r;
+          const py = Math.sin(angle) * r * 0.42;
+          if (step === 0) cameraCtx.moveTo(px, py);
+          else cameraCtx.lineTo(px, py);
+        }
+        cameraCtx.stroke();
+      }
+      cameraCtx.fillStyle = "#fff5d6";
+      cameraCtx.beginPath();
+      cameraCtx.ellipse(0, 0, 3.2, 2, 0, 0, Math.PI * 2);
+      cameraCtx.fill();
+      cameraCtx.restore();
+    }
+
     function drawCameraOverlay() {
       if (document.getElementById("cameraView").hidden) return;
       cameraCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
@@ -595,8 +695,10 @@
         if (!point) continue;
         const { x, y } = point;
         if (x < 34 || x > window.innerWidth - 34 || y < 100 || y > window.innerHeight - 55) continue;
-        const radius = planet.name === "Saturn" ? 17 : 15;
-        drawPlanetIcon(planet, x, y, radius);
+        const radius = planet.category === "galaxy" ? 20 : planet.category === "star" ? 13 : planet.name === "Saturn" ? 17 : 15;
+        if (planet.category === "star") drawStarIcon(planet, x, y);
+        else if (planet.category === "galaxy") drawGalaxyIcon(planet, x, y);
+        else drawPlanetIcon(planet, x, y, radius);
         const futurePoint = projectCameraPosition(planet.nextAzimuth, planet.nextAltitude);
         if (futurePoint) drawMotionArrow(x + radius + 8, y + radius + 5, futurePoint.x - x, futurePoint.y - y, planet.color);
         cameraCtx.save();
@@ -672,11 +774,24 @@
       if (nearest) selectCameraTarget(nearest.name);
     });
 
+    function setCameraGuideOpen(open) {
+      const panel = document.getElementById("cameraGuide");
+      const toggle = document.getElementById("cameraGuideToggle");
+      panel.hidden = !open;
+      toggle.setAttribute("aria-expanded", String(open));
+    }
+
+    document.getElementById("cameraGuideToggle").addEventListener("click", () => {
+      setCameraGuideOpen(document.getElementById("cameraGuide").hidden);
+    });
+
     async function openCameraSkyView() {
       const status = document.getElementById("cameraStatus");
+      setCameraGuideOpen(false);
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !navigator.geolocation) {
         status.textContent = "This browser needs camera and location support. Open the site in an up-to-date browser over HTTPS.";
         document.getElementById("cameraView").hidden = false;
+        setCameraGuideOpen(true);
         return;
       }
 
@@ -698,6 +813,7 @@
         const failure = cameraResult.status === "rejected" ? cameraResult.reason : locationResult.reason;
         console.warn("Camera sky view permissions were not granted:", failure);
         status.textContent = "Camera and location access are needed. Allow them in your browser’s site settings, then try again.";
+        setCameraGuideOpen(true);
         return;
       }
 
@@ -712,6 +828,7 @@
         window.addEventListener("deviceorientationabsolute", updateDeviceOrientation, true);
       } else {
         status.textContent = "Camera is on. Allow motion/compass access to place markers over the view.";
+        setCameraGuideOpen(true);
       }
       updatePositions();
       resizeCameraCanvas();
@@ -726,6 +843,7 @@
       window.removeEventListener("deviceorientation", updateDeviceOrientation, true);
       window.removeEventListener("deviceorientationabsolute", updateDeviceOrientation, true);
       document.getElementById("cameraView").hidden = true;
+      setCameraGuideOpen(false);
       updatePositions();
     }
 
