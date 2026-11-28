@@ -112,12 +112,19 @@
     .camera-view[hidden] { display: none; }
     .camera-view { position: fixed; inset: 0; z-index: 20; overflow: hidden; background: #020617; }
     .camera-view video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-    #cameraOverlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    #cameraOverlay { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; touch-action: none; }
     .camera-guide { position: absolute; top: 16px; left: 50%; width: min(620px,calc(100% - 24px)); transform: translateX(-50%); padding: 12px 16px; border: 1px solid #e2e8f066; border-radius: 16px; color: white; background: #020617d9; text-align: center; text-shadow: 0 1px 5px #000; }
     .camera-guide strong { color: #67e8f9; }
     .camera-moon { display: block; margin-top: 6px; color: #e9d5ff; font-weight: 700; }
-    .camera-close { position: absolute; right: 16px; bottom: max(16px,env(safe-area-inset-bottom)); z-index: 2; }
+    .camera-target-list { display: flex; justify-content: center; flex-wrap: wrap; gap: 5px; max-height: 82px; overflow-y: auto; margin-top: 8px; }
+    .camera-target { padding: 5px 9px; border: 1px solid #94a3b877; border-radius: 999px; color: #e2e8f0; background: #0f172add; font: 700 12px system-ui; cursor: pointer; }
+    .camera-target[aria-pressed="true"] { border-color: #67e8f9; color: #67e8f9; background: #164e6388; }
+    .camera-selection { margin-top: 8px; padding: 9px 11px; border: 1px solid #67e8f966; border-radius: 12px; background: #0f172add; text-align: left; }
+    .camera-selection[hidden] { display: none; }
+    .camera-selection strong { font-size: 15px; }
+    .camera-selection p { margin: 3px 0 0; color: #e2e8f0; font-size: 12px; }
     .camera-note { display: block; margin-top: 5px; color: #cbd5e1; font-size: 12px; }
+    .camera-close { position: absolute; right: 16px; bottom: max(16px,env(safe-area-inset-bottom)); z-index: 2; }
 
 
     .structure-panel, .iss-panel { margin-top: 18px; padding: 20px; border: 1px solid #64748b66; border-radius: 20px; background: linear-gradient(145deg,#111b33,#080d1b); box-shadow: 0 18px 50px #0007; }
@@ -216,7 +223,7 @@
   <section id="cameraView" class="camera-view" hidden aria-label="Camera sky view">
     <video id="cameraVideo" autoplay playsinline muted></video>
     <canvas id="cameraOverlay" aria-label="Calculated planet directions shown with detailed planet icons"></canvas>
-    <div class="camera-guide"><strong>Planet sky guide</strong><br><span id="cameraStatus">Point your phone slowly across the sky.</span><span class="camera-moon" id="cameraMoonInfo">Moon location appears after camera and location access.</span><span class="camera-note">Markers show calculated sky directions, not objects detected by the camera. Daylight, clouds and buildings can hide them.</span></div>
+    <div class="camera-guide"><strong>Planet sky guide</strong><br><span id="cameraStatus">Point your phone slowly across the sky.</span><div id="cameraTargetList" class="camera-target-list" aria-label="Select a planet or the Moon"></div><div id="cameraSelection" class="camera-selection" aria-live="polite" hidden><strong id="cameraSelectionTitle"></strong><p id="cameraSelectionPosition"></p><p id="cameraSelectionInfo"></p><p id="cameraSelectionMotion"></p></div><span class="camera-moon" id="cameraMoonInfo">Moon location appears after camera and location access.</span><span class="camera-note">Arrows show calculated apparent drift over 10 minutes with your phone held still. Tap an icon or name for details. Sky markers are calculated, not camera-detected.</span></div>
     <button id="closeCamera" class="camera-close" type="button">Close camera</button>
   </section>
   <footer>Positions calculated in your browser with Astronomy Engine (MIT-licensed). They are approximate ephemeris results for education, not navigation.</footer>
@@ -241,6 +248,8 @@
     let cameraStream = null;
     let observer = null;
     let cameraOrientation = null;
+    let cameraHitTargets = [];
+    let selectedCameraTarget = "";
     const cameraVideo = document.getElementById("cameraVideo");
     const cameraCanvas = document.getElementById("cameraOverlay");
     const cameraCtx = cameraCanvas.getContext("2d");
@@ -283,11 +292,23 @@
         });
         cameraPositions = positions.filter(planet => Number.isFinite(planet.azimuth) && Number.isFinite(planet.altitude));
         if (observer) {
+          const future = new Date(now.getTime() + 10 * 60 * 1000);
+          cameraPositions.forEach(planet => {
+            const body = Astronomy.Body[planet.body];
+            const nextEquatorial = Astronomy.Equator(body, future, observer, true, true);
+            const nextHorizontal = Astronomy.Horizon(future, observer, nextEquatorial.ra, nextEquatorial.dec, "normal");
+            planet.nextAzimuth = nextHorizontal.azimuth;
+            planet.nextAltitude = nextHorizontal.altitude;
+          });
           const moonEquatorial = Astronomy.Equator(Astronomy.Body.Moon, now, observer, true, true);
           const moonHorizontal = Astronomy.Horizon(now, observer, moonEquatorial.ra, moonEquatorial.dec, "normal");
-          cameraPositions.push({ name: "Moon", body: "Moon", color: "#dce4f2", azimuth: moonHorizontal.azimuth, altitude: moonHorizontal.altitude });
+          const nextMoonEquatorial = Astronomy.Equator(Astronomy.Body.Moon, future, observer, true, true);
+          const nextMoonHorizontal = Astronomy.Horizon(future, observer, nextMoonEquatorial.ra, nextMoonEquatorial.dec, "normal");
+          cameraPositions.push({ name: "Moon", body: "Moon", color: "#dce4f2", info: "Earth’s natural satellite: a cratered rocky world whose changing phases are caused by its orbit around Earth.", azimuth: moonHorizontal.azimuth, altitude: moonHorizontal.altitude, nextAzimuth: nextMoonHorizontal.azimuth, nextAltitude: nextMoonHorizontal.altitude });
         }
+        renderCameraTargetList();
         updateMoonReadout();
+        renderCameraSelection();
         document.getElementById("status").textContent = "Live positions · updated " + now.toLocaleTimeString();
         document.getElementById("localTime").textContent = now.toLocaleString();
         document.getElementById("message").textContent = "Tap a planet on the map or select its card for current heliocentric distance and longitude.";
@@ -353,8 +374,87 @@
       const cameraAltitude = Math.asin(Math.max(-1, Math.min(1, -Math.cos(beta) * Math.cos(gamma)))) / toRadians;
       cameraOrientation = { heading: compassHeading, altitude: cameraAltitude, absolute: event.absolute === true || Number.isFinite(event.webkitCompassHeading) };
       const accuracy = cameraOrientation.absolute ? "Compass ready" : "Compass may need calibration";
-      document.getElementById("cameraStatus").textContent = accuracy + " · slowly point the phone around the sky.";
+      document.getElementById("cameraStatus").textContent = accuracy + " · slowly point the phone around the sky; bearing labels are compass directions.";
       drawCameraOverlay();
+    }
+
+    function compassDirection(azimuth) {
+      return ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][Math.round(((azimuth % 360) + 360) % 360 / 45) % 8];
+    }
+
+    function renderCameraTargetList() {
+      const list = document.getElementById("cameraTargetList");
+      list.replaceChildren();
+      cameraPositions.forEach(target => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "camera-target";
+        button.dataset.target = target.name;
+        button.setAttribute("aria-pressed", String(target.name === selectedCameraTarget));
+        button.textContent = target.name + " · " + compassDirection(target.azimuth) + " " + target.azimuth.toFixed(0) + "°";
+        button.addEventListener("click", () => selectCameraTarget(target.name));
+        list.appendChild(button);
+      });
+    }
+
+    function selectCameraTarget(name) {
+      selectedCameraTarget = name;
+      renderCameraTargetList();
+      renderCameraSelection();
+      drawCameraOverlay();
+    }
+
+    function renderCameraSelection() {
+      const panel = document.getElementById("cameraSelection");
+      const target = cameraPositions.find(item => item.name === selectedCameraTarget);
+      if (!target) {
+        panel.hidden = true;
+        return;
+      }
+      panel.hidden = false;
+      document.getElementById("cameraSelectionTitle").textContent = target.name;
+      const visibility = target.altitude >= 0 ? "above horizon" : "below horizon";
+      document.getElementById("cameraSelectionPosition").textContent = "Direction " + compassDirection(target.azimuth) + " · azimuth " + target.azimuth.toFixed(1) + "° · altitude " + target.altitude.toFixed(1) + "° (" + visibility + ")";
+      const info = target.info || "";
+      const structure = target.structure ? " " + target.structure : "";
+      const distance = Number.isFinite(target.distance) ? " Sun distance " + target.distance.toFixed(3) + " AU." : "";
+      document.getElementById("cameraSelectionInfo").textContent = info + structure + distance;
+      document.getElementById("cameraSelectionMotion").textContent = describeApparentMotion(target);
+    }
+
+    function describeApparentMotion(target) {
+      if (!Number.isFinite(target.nextAzimuth) || !Number.isFinite(target.nextAltitude)) return "Motion estimate unavailable.";
+      const dAz = ((target.nextAzimuth - target.azimuth + 540) % 360) - 180;
+      const avgAlt = (target.altitude + target.nextAltitude) / 2 * Math.PI / 180;
+      const alt1 = target.altitude * Math.PI / 180;
+      const alt2 = target.nextAltitude * Math.PI / 180;
+      const azDelta = dAz * Math.PI / 180;
+      const cosine = Math.max(-1, Math.min(1, Math.sin(alt1) * Math.sin(alt2) + Math.cos(alt1) * Math.cos(alt2) * Math.cos(azDelta)));
+      const degreesPerHour = Math.acos(cosine) * 180 / Math.PI * 6;
+      const screen = cameraOrientation ? projectCameraPosition(target.nextAzimuth, target.nextAltitude) : null;
+      const current = cameraOrientation ? projectCameraPosition(target.azimuth, target.altitude) : null;
+      if (!screen || !current || degreesPerHour < 0.001) return "Apparent sky drift over the next 10 minutes is very small.";
+      const dx = screen.x - current.x;
+      const dy = screen.y - current.y;
+      const horizontal = Math.abs(dx) < 1 ? "" : (dx < 0 ? "left" : "right");
+      const vertical = Math.abs(dy) < 1 ? "" : (dy < 0 ? "up" : "down");
+      const screenDirection = [horizontal, vertical].filter(Boolean).join(" and ") || "slightly";
+      return "Apparent drift in 10 minutes: " + screenDirection + " on screen · about " + degreesPerHour.toFixed(2) + "° per hour.";
+    }
+
+    function projectCameraPosition(azimuth, altitude) {
+      if (!cameraOrientation) return null;
+      const width = window.innerWidth;
+      const height = window.innerHeight;
+      const focalLength = width / (2 * Math.tan(35 * Math.PI / 180));
+      const wrapAngle = value => ((value + 540) % 360) - 180;
+      const horizontalOffset = wrapAngle(azimuth - cameraOrientation.heading);
+      const verticalOffset = altitude - cameraOrientation.altitude;
+      if (Math.abs(horizontalOffset) > 65 || Math.abs(verticalOffset) > 55) return null;
+      return {
+        x: width / 2 + Math.tan(horizontalOffset * Math.PI / 180) * focalLength,
+        y: height / 2 - Math.tan(verticalOffset * Math.PI / 180) * focalLength
+      };
     }
 
     function updateMoonReadout() {
@@ -481,27 +581,25 @@
     }
 
     function drawCameraOverlay() {
-      if (document.getElementById("cameraView").hidden || !cameraPositions.length) return;
-      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      if (document.getElementById("cameraView").hidden) return;
       cameraCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      cameraHitTargets = [];
+      if (!cameraPositions.length) return;
       if (!cameraOrientation) {
         document.getElementById("cameraStatus").textContent = "Allow compass/motion access, then move your phone slowly.";
         return;
       }
-      const viewportWidth = window.innerWidth;
-      const viewportHeight = window.innerHeight;
-      const focalLength = viewportWidth / (2 * Math.tan(35 * Math.PI / 180));
-      const wrapAngle = value => ((value + 540) % 360) - 180;
       let markers = 0;
       for (const planet of cameraPositions) {
         if (planet.altitude < 0) continue;
-        const horizontalOffset = wrapAngle(planet.azimuth - cameraOrientation.heading);
-        const verticalOffset = planet.altitude - cameraOrientation.altitude;
-        if (Math.abs(horizontalOffset) > 65 || Math.abs(verticalOffset) > 55) continue;
-        const x = viewportWidth / 2 + Math.tan(horizontalOffset * Math.PI / 180) * focalLength;
-        const y = viewportHeight / 2 - Math.tan(verticalOffset * Math.PI / 180) * focalLength;
-        if (x < 34 || x > viewportWidth - 34 || y < 95 || y > viewportHeight - 55) continue;
-        drawPlanetIcon(planet, x, y, planet.name === "Saturn" ? 17 : 15);
+        const point = projectCameraPosition(planet.azimuth, planet.altitude);
+        if (!point) continue;
+        const { x, y } = point;
+        if (x < 34 || x > window.innerWidth - 34 || y < 100 || y > window.innerHeight - 55) continue;
+        const radius = planet.name === "Saturn" ? 17 : 15;
+        drawPlanetIcon(planet, x, y, radius);
+        const futurePoint = projectCameraPosition(planet.nextAzimuth, planet.nextAltitude);
+        if (futurePoint) drawMotionArrow(x + radius + 8, y + radius + 5, futurePoint.x - x, futurePoint.y - y, planet.color);
         cameraCtx.save();
         cameraCtx.font = "700 14px system-ui";
         cameraCtx.textAlign = "center";
@@ -510,15 +608,70 @@
         cameraCtx.strokeText(planet.name, x, y - 25);
         cameraCtx.fillStyle = "white";
         cameraCtx.fillText(planet.name, x, y - 25);
+        cameraCtx.font = "600 11px system-ui";
+        cameraCtx.lineWidth = 3;
+        const bearing = compassDirection(planet.azimuth) + " " + planet.azimuth.toFixed(0) + "°";
+        cameraCtx.strokeText(bearing, x, y + radius + 17);
+        cameraCtx.fillStyle = "#e0f2fe";
+        cameraCtx.fillText(bearing, x, y + radius + 17);
         cameraCtx.restore();
+        cameraHitTargets.push({ name: planet.name, x, y, radius: Math.max(26, radius + 8) });
         markers++;
       }
       if (markers === 0) {
         document.getElementById("cameraStatus").textContent = "No planet or Moon marker in this camera direction. Turn slowly; bodies below the horizon are not shown.";
       } else {
-        document.getElementById("cameraStatus").textContent = markers + " sky marker" + (markers === 1 ? "" : "s") + " in view · " + (cameraOrientation.absolute ? "compass active" : "compass may need calibration");
+        document.getElementById("cameraStatus").textContent = markers + " sky marker" + (markers === 1 ? "" : "s") + " in view · tap one for details · " + (cameraOrientation.absolute ? "compass active" : "compass may need calibration");
       }
+      renderCameraSelection();
     }
+
+    function drawMotionArrow(x, y, dx, dy, color) {
+      if (!Number.isFinite(dx) || !Number.isFinite(dy)) return;
+      const magnitude = Math.hypot(dx, dy);
+      if (magnitude < 0.15) return;
+      const ux = dx / magnitude;
+      const uy = dy / magnitude;
+      const length = 22;
+      const startX = x - ux * length / 2;
+      const startY = y - uy * length / 2;
+      const endX = x + ux * length / 2;
+      const endY = y + uy * length / 2;
+      cameraCtx.save();
+      cameraCtx.strokeStyle = color;
+      cameraCtx.fillStyle = color;
+      cameraCtx.shadowColor = color;
+      cameraCtx.shadowBlur = 10;
+      cameraCtx.lineWidth = 2.5;
+      cameraCtx.beginPath();
+      cameraCtx.moveTo(startX, startY);
+      cameraCtx.lineTo(endX, endY);
+      cameraCtx.stroke();
+      const angle = Math.atan2(dy, dx);
+      cameraCtx.beginPath();
+      cameraCtx.moveTo(endX, endY);
+      cameraCtx.lineTo(endX - 7 * Math.cos(angle - Math.PI / 6), endY - 7 * Math.sin(angle - Math.PI / 6));
+      cameraCtx.lineTo(endX - 7 * Math.cos(angle + Math.PI / 6), endY - 7 * Math.sin(angle + Math.PI / 6));
+      cameraCtx.closePath();
+      cameraCtx.fill();
+      cameraCtx.restore();
+    }
+
+    cameraCanvas.addEventListener("pointerup", event => {
+      const bounds = cameraCanvas.getBoundingClientRect();
+      const x = event.clientX - bounds.left;
+      const y = event.clientY - bounds.top;
+      let nearest = null;
+      let nearestDistance = Infinity;
+      for (const target of cameraHitTargets) {
+        const distance = Math.hypot(target.x - x, target.y - y);
+        if (distance <= target.radius && distance < nearestDistance) {
+          nearest = target;
+          nearestDistance = distance;
+        }
+      }
+      if (nearest) selectCameraTarget(nearest.name);
+    });
 
     async function openCameraSkyView() {
       const status = document.getElementById("cameraStatus");
