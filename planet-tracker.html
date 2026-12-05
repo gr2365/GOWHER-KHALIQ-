@@ -124,6 +124,12 @@
     .camera-target-list { display: flex; justify-content: center; flex-wrap: wrap; gap: 5px; max-height: 82px; overflow-y: auto; margin-top: 8px; }
     .camera-target { padding: 5px 9px; border: 1px solid #94a3b877; border-radius: 999px; color: #e2e8f0; background: #0f172add; font: 700 12px system-ui; cursor: pointer; }
     .camera-target[aria-pressed="true"] { border-color: #67e8f9; color: #67e8f9; background: #164e6388; }
+    .spacecraft-hud { position: absolute; left: 12px; bottom: max(76px,calc(env(safe-area-inset-bottom) + 72px)); z-index: 3; display: grid; gap: 7px; width: min(230px,calc(100% - 88px)); pointer-events: auto; }
+    .spacecraft-hud[hidden] { display: none; }
+    .spacecraft-hud button { padding: 9px 11px; border: 1px solid #67e8f988; border-radius: 12px; color: #f8fafc; background: #020617eF; box-shadow: 0 4px 18px #0009; text-align: left; font: 700 12px/1.35 system-ui; cursor: pointer; }
+    .spacecraft-hud button strong { display: block; color: #67e8f9; font-size: 13px; }
+    .spacecraft-hud button span { display: block; margin-top: 2px; color: #dbeafe; }
+    .spacecraft-hud button:active { border-color: white; background: #172554; }
     .camera-selection { margin-top: 8px; padding: 9px 11px; border: 1px solid #67e8f966; border-radius: 12px; background: #0f172add; text-align: left; }
     .camera-selection[hidden] { display: none; }
     .camera-selection strong { font-size: 15px; }
@@ -228,6 +234,7 @@
   <section id="cameraView" class="camera-view" hidden aria-label="Camera sky view">
     <video id="cameraVideo" autoplay playsinline muted></video>
     <canvas id="cameraOverlay" aria-label="Calculated directions of planets, stars, and nearby galaxies"></canvas>
+    <div id="spacecraftHud" class="spacecraft-hud" aria-label="Live spacecraft sky directions"></div>
     <button id="cameraGuideToggle" class="camera-guide-toggle" type="button" aria-expanded="false" aria-controls="cameraGuide">✦ Sky guide</button>
     <div id="cameraGuide" class="camera-guide" hidden><strong>Planets, nearby stars &amp; galaxies</strong><br><span id="cameraStatus">Point your phone slowly across the sky.</span><span id="cameraSatelliteStatus" class="camera-note" role="status">Loading live ISS and Hubble orbital data…</span><div id="cameraTargetList" class="camera-target-list" aria-label="Select a planet, star, galaxy, or spacecraft"></div><div id="cameraSelection" class="camera-selection" aria-live="polite" hidden><strong id="cameraSelectionTitle"></strong><p id="cameraSelectionPosition"></p><p id="cameraSelectionInfo"></p><p id="cameraSelectionMotion"></p></div><span class="camera-moon" id="cameraMoonInfo">Moon location appears after camera and location access.</span><span class="camera-note">Spacecraft bearings remain listed even when they are outside the camera view or below your horizon. Positions use current CelesTrak orbital elements. Arrows show calculated apparent drift over 10 minutes with your phone held still. Tap a marker or target for details. Catalogue markers are calculated directions, not camera detections; visibility depends on sky conditions and brightness.</span></div>
     <button id="closeCamera" class="camera-close" type="button">Close camera</button>
@@ -269,6 +276,7 @@
     let cameraHitTargets = [];
     let selectedCameraTarget = "";
     const satelliteRecords = new Map();
+    const satelliteErrors = new Map();
     let satelliteFetchActive = false;
     const trackedSpacecraft = [
       { id: 25544, name: "ISS", fullName: "International Space Station", color: "#68e1ff", info: "A crewed research laboratory in low Earth orbit, travelling at roughly 28,000 km/h." },
@@ -344,7 +352,7 @@
                 altitudeKm: current.altitudeKm,
                 rangeKm: current.rangeKm,
                 speedKmh: current.speedKmh,
-                elementsEpoch: spacecraft.elementsEpoch,
+                elementsRefreshedAt: spacecraft.elementsRefreshedAt,
                 azimuth: current.azimuth,
                 altitude: current.elevation,
                 nextAzimuth: later.azimuth,
@@ -451,11 +459,12 @@
             const horizon = target.altitude >= 0 ? "above" : "below";
             return item.name + ": " + compassDirection(target.azimuth) + " " + target.azimuth.toFixed(0) + "°, altitude " + target.altitude.toFixed(1) + "° " + horizon + " horizon";
           }
-          if (!satelliteRecords.has(item.id)) return item.name + ": live orbit data unavailable";
+          if (!satelliteRecords.has(item.id)) return item.name + ": " + (satelliteErrors.has(item.id) ? "live feed error" : "loading orbit data");
           return item.name + ": waiting for location permission";
         });
         satelliteStatus.textContent = "Live spacecraft sky positions · " + states.join(" · ");
       }
+      renderSpacecraftHud();
       cameraPositions.forEach(target => {
         const button = document.createElement("button");
         button.type = "button";
@@ -475,6 +484,30 @@
       renderCameraTargetList();
       renderCameraSelection();
       drawCameraOverlay();
+    }
+
+    function renderSpacecraftHud() {
+      const hud = document.getElementById("spacecraftHud");
+      if (!hud) return;
+      hud.replaceChildren();
+      hud.hidden = document.getElementById("cameraView").hidden;
+      if (hud.hidden) return;
+      trackedSpacecraft.forEach(spacecraft => {
+        const target = cameraPositions.find(item => item.name === spacecraft.name);
+        const button = document.createElement("button");
+        button.type = "button";
+        if (!target) {
+          button.innerHTML = "<strong>🛰 " + spacecraft.name + " · " + (satelliteErrors.has(spacecraft.id) ? "feed unavailable" : "loading") + "</strong><span>Open Sky Guide for status</span>";
+        } else {
+          const horizon = target.altitude >= 0 ? "above horizon" : "below horizon";
+          button.innerHTML = "<strong>🛰 " + spacecraft.name + " · " + compassDirection(target.azimuth) + " " + target.azimuth.toFixed(0) + "°</strong><span>Altitude " + target.altitude.toFixed(1) + "° · " + horizon + (target.altitude >= 0 ? " · aim camera here" : "") + "</span>";
+        }
+        button.addEventListener("click", () => {
+          if (target) selectCameraTarget(target.name);
+          else setCameraGuideOpen(true);
+        });
+        hud.appendChild(button);
+      });
     }
 
     function renderCameraSelection() {
@@ -1017,11 +1050,20 @@
         satelliteRecords.set(item.id, { ...item, satrec, elementsRefreshedAt: new Date() });
       }));
       outcomes.forEach((result, index) => {
-        if (result.status === "rejected") console.warn("Could not load live orbital elements for " + trackedSpacecraft[index].fullName + ":", result.reason);
+        const spacecraft = trackedSpacecraft[index];
+        if (result.status === "rejected") {
+          satelliteErrors.set(spacecraft.id, result.reason);
+          console.warn("Could not load live orbital elements for " + spacecraft.fullName + ":", result.reason);
+        } else {
+          satelliteErrors.delete(spacecraft.id);
+        }
       });
       satelliteFetchActive = false;
       if (observer) updatePositions();
-      else renderCameraTargetList();
+      else {
+        renderCameraTargetList();
+        renderSpacecraftHud();
+      }
     }
 
     let issRequestActive = false;
