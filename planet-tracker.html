@@ -229,11 +229,12 @@
     <video id="cameraVideo" autoplay playsinline muted></video>
     <canvas id="cameraOverlay" aria-label="Calculated directions of planets, stars, and nearby galaxies"></canvas>
     <button id="cameraGuideToggle" class="camera-guide-toggle" type="button" aria-expanded="false" aria-controls="cameraGuide">✦ Sky guide</button>
-    <div id="cameraGuide" class="camera-guide" hidden><strong>Planets, nearby stars &amp; galaxies</strong><br><span id="cameraStatus">Point your phone slowly across the sky.</span><div id="cameraTargetList" class="camera-target-list" aria-label="Select a planet, star, or galaxy"></div><div id="cameraSelection" class="camera-selection" aria-live="polite" hidden><strong id="cameraSelectionTitle"></strong><p id="cameraSelectionPosition"></p><p id="cameraSelectionInfo"></p><p id="cameraSelectionMotion"></p></div><span class="camera-moon" id="cameraMoonInfo">Moon location appears after camera and location access.</span><span class="camera-note">Arrows show calculated apparent drift over 10 minutes with your phone held still. Tap an icon or name for details. Catalogue markers are calculated directions, not camera detections; visibility depends on sky conditions and brightness.</span></div>
+    <div id="cameraGuide" class="camera-guide" hidden><strong>Planets, nearby stars &amp; galaxies</strong><br><span id="cameraStatus">Point your phone slowly across the sky.</span><span id="cameraSatelliteStatus" class="camera-note" role="status">Loading live ISS and Hubble orbital data…</span><div id="cameraTargetList" class="camera-target-list" aria-label="Select a planet, star, galaxy, or spacecraft"></div><div id="cameraSelection" class="camera-selection" aria-live="polite" hidden><strong id="cameraSelectionTitle"></strong><p id="cameraSelectionPosition"></p><p id="cameraSelectionInfo"></p><p id="cameraSelectionMotion"></p></div><span class="camera-moon" id="cameraMoonInfo">Moon location appears after camera and location access.</span><span class="camera-note">Arrows show calculated apparent drift over 10 minutes with your phone held still. Tap an icon or name for details. Catalogue markers are calculated directions, not camera detections; visibility depends on sky conditions and brightness.</span></div>
     <button id="closeCamera" class="camera-close" type="button">Close camera</button>
   </section>
   <footer>Positions calculated in your browser with Astronomy Engine (MIT-licensed). They are approximate ephemeris results for education, not navigation.</footer>
   <script src="/astronomy-engine.browser.min.js"></script>
+  <script src="/satellite.min.js"></script>
   <script>
     const planets = [
       { name: "Mercury", body: "Mercury", color: "#b9b2a7", info: "Closest planet to the Sun.", structure: "A rocky planet with a disproportionately large iron-rich core beneath a silicate mantle and crust.", layers: ["Thin rocky crust", "Silicate mantle", "Large iron-rich core"], caveat: "Layer sizes are schematic; Mercury’s internal structure is inferred from geophysical measurements." },
@@ -267,6 +268,12 @@
     let cameraOrientation = null;
     let cameraHitTargets = [];
     let selectedCameraTarget = "";
+    const satelliteRecords = new Map();
+    let satelliteFetchActive = false;
+    const trackedSpacecraft = [
+      { id: 25544, name: "ISS", fullName: "International Space Station", color: "#68e1ff", info: "A crewed research laboratory in low Earth orbit, travelling at roughly 28,000 km/h." },
+      { id: 20580, name: "Hubble", fullName: "Hubble Space Telescope", color: "#d8b4fe", info: "NASA and ESA’s space telescope in low Earth orbit. Hubble orbits Earth about every 95 minutes." }
+    ];
     const cameraVideo = document.getElementById("cameraVideo");
     const cameraCanvas = document.getElementById("cameraOverlay");
     const cameraCtx = cameraCanvas.getContext("2d");
@@ -322,6 +329,31 @@
           const nextMoonEquatorial = Astronomy.Equator(Astronomy.Body.Moon, future, observer, true, true);
           const nextMoonHorizontal = Astronomy.Horizon(future, observer, nextMoonEquatorial.ra, nextMoonEquatorial.dec, "normal");
           cameraPositions.push({ name: "Moon", body: "Moon", category: "moon", color: "#dce4f2", info: "Earth’s natural satellite: a cratered rocky world whose changing phases are caused by its orbit around Earth.", azimuth: moonHorizontal.azimuth, altitude: moonHorizontal.altitude, nextAzimuth: nextMoonHorizontal.azimuth, nextAltitude: nextMoonHorizontal.altitude });
+          for (const spacecraft of satelliteRecords.values()) {
+            try {
+              const current = calculateSatelliteLook(spacecraft, now);
+              const later = calculateSatelliteLook(spacecraft, future);
+              cameraPositions.push({
+                name: spacecraft.name,
+                fullName: spacecraft.fullName,
+                category: "satellite",
+                color: spacecraft.color,
+                info: spacecraft.info,
+                latitude: current.latitude,
+                longitude: current.longitude,
+                altitudeKm: current.altitudeKm,
+                rangeKm: current.rangeKm,
+                speedKmh: current.speedKmh,
+                elementsEpoch: spacecraft.elementsEpoch,
+                azimuth: current.azimuth,
+                altitude: current.elevation,
+                nextAzimuth: later.azimuth,
+                nextAltitude: later.elevation
+              });
+            } catch (error) {
+              console.warn("Could not propagate spacecraft position:", spacecraft.name, error);
+            }
+          }
           for (const object of nearbySkyObjects) {
             const currentVector = Astronomy.VectorFromSphere({ lat: object.dec, lon: object.ra * 15, dist: 1 }, now);
             const currentEquatorial = Astronomy.EquatorFromVector(Astronomy.RotateVector(Astronomy.Rotation_EQJ_EQD(now), currentVector));
@@ -411,13 +443,18 @@
     function renderCameraTargetList() {
       const list = document.getElementById("cameraTargetList");
       list.replaceChildren();
+      const satelliteStatus = document.getElementById("cameraSatelliteStatus");
+      if (satelliteStatus) {
+        const states = trackedSpacecraft.map(item => satelliteRecords.has(item.id) ? item.name + " live" : item.name + " unavailable");
+        satelliteStatus.textContent = "Live orbital feed · " + states.join(" · ");
+      }
       cameraPositions.forEach(target => {
         const button = document.createElement("button");
         button.type = "button";
         button.className = "camera-target";
         button.dataset.target = target.name;
         button.setAttribute("aria-pressed", String(target.name === selectedCameraTarget));
-        const prefix = target.category === "star" ? "★ " : target.category === "galaxy" ? "◎ " : target.category === "moon" ? "☾ " : "🪐 ";
+        const prefix = target.category === "star" ? "★ " : target.category === "galaxy" ? "◎ " : target.category === "moon" ? "☾ " : target.category === "satellite" ? "🛰 " : "🪐 ";
         button.textContent = prefix + target.name + " · " + compassDirection(target.azimuth) + " " + target.azimuth.toFixed(0) + "°";
         button.addEventListener("click", () => selectCameraTarget(target.name));
         list.appendChild(button);
@@ -440,7 +477,7 @@
         return;
       }
       panel.hidden = false;
-      document.getElementById("cameraSelectionTitle").textContent = target.name;
+      document.getElementById("cameraSelectionTitle").textContent = target.fullName || target.name;
       const visibility = target.altitude >= 0 ? "above horizon" : "below horizon";
       document.getElementById("cameraSelectionPosition").textContent = "Direction " + compassDirection(target.azimuth) + " · azimuth " + target.azimuth.toFixed(1) + "° · altitude " + target.altitude.toFixed(1) + "° (" + visibility + ")";
       const type = target.category === "star" ? "Star" : target.category === "galaxy" ? "Galaxy" : target.category === "moon" ? "Natural satellite" : "Planet";
@@ -449,6 +486,7 @@
       let distance = "";
       if (Number.isFinite(target.distanceLightYears)) distance = " Distance: " + target.distanceLightYears.toLocaleString() + " light-years.";
       else if (Number.isFinite(target.distance)) distance = " Sun distance: " + target.distance.toFixed(3) + " AU.";
+      else if (target.category === "satellite") distance = " Current altitude " + target.altitudeKm.toFixed(1) + " km; range from you " + target.rangeKm.toFixed(1) + " km; speed " + Math.round(target.speedKmh).toLocaleString() + " km/h. Ground position " + target.latitude.toFixed(2) + "°, " + target.longitude.toFixed(2) + "°. Orbital elements epoch " + target.elementsEpoch.toISOString() + ".";
       document.getElementById("cameraSelectionInfo").textContent = info + structure + distance;
       document.getElementById("cameraSelectionMotion").textContent = describeApparentMotion(target);
     }
@@ -643,6 +681,57 @@
       cameraCtx.restore();
     }
 
+    function drawSatelliteIcon(target, x, y) {
+      cameraCtx.save();
+      cameraCtx.shadowColor = target.color;
+      cameraCtx.shadowBlur = 18;
+      cameraCtx.strokeStyle = "#e0f2fe";
+      cameraCtx.fillStyle = target.color;
+      cameraCtx.lineWidth = 2;
+      cameraCtx.beginPath();
+      cameraCtx.arc(x, y, 4, 0, Math.PI * 2);
+      cameraCtx.fill();
+      cameraCtx.stroke();
+      if (target.name === "Hubble") {
+        cameraCtx.fillStyle = target.color;
+        cameraCtx.fillRect(x - 15, y - 7, 7, 14);
+        cameraCtx.fillRect(x + 8, y - 7, 7, 14);
+        cameraCtx.strokeStyle = "#f5e9ff";
+        cameraCtx.lineWidth = 5;
+        cameraCtx.beginPath();
+        cameraCtx.moveTo(x - 7, y);
+        cameraCtx.lineTo(x + 8, y);
+        cameraCtx.stroke();
+        cameraCtx.strokeStyle = "#ffffffcc";
+        cameraCtx.lineWidth = 1.5;
+        cameraCtx.beginPath();
+        cameraCtx.moveTo(x + 8, y - 3);
+        cameraCtx.lineTo(x + 14, y - 3);
+        cameraCtx.moveTo(x + 8, y + 3);
+        cameraCtx.lineTo(x + 14, y + 3);
+        cameraCtx.stroke();
+      } else {
+        cameraCtx.fillStyle = target.color;
+        cameraCtx.fillRect(x - 21, y - 6, 14, 12);
+        cameraCtx.fillRect(x + 7, y - 6, 14, 12);
+        cameraCtx.strokeStyle = "#d9f6ff";
+        cameraCtx.lineWidth = 1;
+        for (let offset = -17; offset <= 17; offset += 5) {
+          cameraCtx.beginPath();
+          cameraCtx.moveTo(x + offset, y - 6);
+          cameraCtx.lineTo(x + offset, y + 6);
+          cameraCtx.stroke();
+        }
+        cameraCtx.strokeStyle = "#ffffff";
+        cameraCtx.lineWidth = 2;
+        cameraCtx.beginPath();
+        cameraCtx.moveTo(x - 7, y);
+        cameraCtx.lineTo(x + 7, y);
+        cameraCtx.stroke();
+      }
+      cameraCtx.restore();
+    }
+
     function drawGalaxyIcon(target, x, y) {
       cameraCtx.save();
       cameraCtx.translate(x, y);
@@ -697,9 +786,10 @@
         if (!point) continue;
         const { x, y } = point;
         if (x < 34 || x > window.innerWidth - 34 || y < 100 || y > window.innerHeight - 55) continue;
-        const radius = planet.category === "galaxy" ? 20 : planet.category === "star" ? 13 : planet.name === "Saturn" ? 17 : 15;
+        const radius = planet.category === "galaxy" ? 20 : planet.category === "star" ? 13 : planet.category === "satellite" ? 22 : planet.name === "Saturn" ? 17 : 15;
         if (planet.category === "star") drawStarIcon(planet, x, y);
         else if (planet.category === "galaxy") drawGalaxyIcon(planet, x, y);
+        else if (planet.category === "satellite") drawSatelliteIcon(planet, x, y);
         else drawPlanetIcon(planet, x, y, radius);
         const futurePoint = projectCameraPosition(planet.nextAzimuth, planet.nextAltitude);
         if (futurePoint) drawMotionArrow(x + radius + 8, y + radius + 5, futurePoint.x - x, futurePoint.y - y, planet.color);
@@ -877,6 +967,54 @@
       panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
 
+    function calculateSatelliteLook(spacecraft, date) {
+      if (!window.satellite || !spacecraft.satrec) throw new Error("Satellite propagation library or orbital elements are unavailable");
+      const propagated = window.satellite.propagate(spacecraft.satrec, date);
+      if (!propagated || !propagated.position || !propagated.velocity) throw new Error("Satellite propagation returned no position");
+      const gmst = window.satellite.gstime(date);
+      const ecf = window.satellite.eciToEcf(propagated.position, gmst);
+      const geodetic = window.satellite.eciToGeodetic(propagated.position, gmst);
+      const observerGd = {
+        longitude: window.satellite.degreesToRadians(observer.longitude),
+        latitude: window.satellite.degreesToRadians(observer.latitude),
+        height: observer.height / 1000
+      };
+      const look = window.satellite.ecfToLookAngles(observerGd, ecf);
+      return {
+        azimuth: window.satellite.radiansToDegrees(look.azimuth),
+        elevation: window.satellite.radiansToDegrees(look.elevation),
+        rangeKm: look.rangeSat,
+        latitude: window.satellite.radiansToDegrees(geodetic.latitude),
+        longitude: window.satellite.degreesLong(geodetic.longitude),
+        altitudeKm: geodetic.height,
+        speedKmh: Math.hypot(propagated.velocity.x, propagated.velocity.y, propagated.velocity.z) * 3600
+      };
+    }
+
+    async function refreshSatelliteElements() {
+      if (satelliteFetchActive || !window.satellite) return;
+      satelliteFetchActive = true;
+      const outcomes = await Promise.allSettled(trackedSpacecraft.map(async item => {
+        const url = "https://celestrak.org/NORAD/elements/gp.php?CATNR=" + item.id + "&FORMAT=tle";
+        const response = await fetch(url, { cache: "no-store" });
+        if (!response.ok) throw new Error("CelesTrak returned HTTP " + response.status);
+        const lines = (await response.text()).split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+        const lineIndex = lines.findIndex(line => line.startsWith("1 " + item.id + " "));
+        if (lineIndex < 0 || !lines[lineIndex + 1] || !lines[lineIndex + 1].startsWith("2 " + item.id + " ")) {
+          throw new Error("No current TLE for NORAD " + item.id);
+        }
+        const satrec = window.satellite.twoline2satrec(lines[lineIndex], lines[lineIndex + 1]);
+        if (satrec.error) throw new Error("Invalid orbital elements for NORAD " + item.id + " (SGP4 error " + satrec.error + ")");
+        satelliteRecords.set(item.id, { ...item, satrec, elementsEpoch: new Date() });
+      }));
+      outcomes.forEach((result, index) => {
+        if (result.status === "rejected") console.warn("Could not load live orbital elements for " + trackedSpacecraft[index].fullName + ":", result.reason);
+      });
+      satelliteFetchActive = false;
+      if (observer) updatePositions();
+      else renderCameraTargetList();
+    }
+
     let issRequestActive = false;
     async function refreshIssPosition() {
       if (issRequestActive) return;
@@ -1000,7 +1138,9 @@
     window.addEventListener("resize", resizeCanvas);
     resizeCanvas();
     updatePositions();
+    refreshSatelliteElements();
     window.setInterval(updatePositions, 10000);
+    window.setInterval(refreshSatelliteElements, 30 * 60 * 1000);
     refreshIssPosition();
     window.setInterval(refreshIssPosition, 10000);
   </script>
