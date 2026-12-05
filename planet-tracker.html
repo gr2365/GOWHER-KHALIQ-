@@ -229,7 +229,7 @@
     <video id="cameraVideo" autoplay playsinline muted></video>
     <canvas id="cameraOverlay" aria-label="Calculated directions of planets, stars, and nearby galaxies"></canvas>
     <button id="cameraGuideToggle" class="camera-guide-toggle" type="button" aria-expanded="false" aria-controls="cameraGuide">✦ Sky guide</button>
-    <div id="cameraGuide" class="camera-guide" hidden><strong>Planets, nearby stars &amp; galaxies</strong><br><span id="cameraStatus">Point your phone slowly across the sky.</span><span id="cameraSatelliteStatus" class="camera-note" role="status">Loading live ISS and Hubble orbital data…</span><div id="cameraTargetList" class="camera-target-list" aria-label="Select a planet, star, galaxy, or spacecraft"></div><div id="cameraSelection" class="camera-selection" aria-live="polite" hidden><strong id="cameraSelectionTitle"></strong><p id="cameraSelectionPosition"></p><p id="cameraSelectionInfo"></p><p id="cameraSelectionMotion"></p></div><span class="camera-moon" id="cameraMoonInfo">Moon location appears after camera and location access.</span><span class="camera-note">Spacecraft positions use current CelesTrak orbital elements. Arrows show calculated apparent drift over 10 minutes with your phone held still. Tap a marker for details. Catalogue markers are calculated directions, not camera detections; visibility depends on sky conditions and brightness.</span></div>
+    <div id="cameraGuide" class="camera-guide" hidden><strong>Planets, nearby stars &amp; galaxies</strong><br><span id="cameraStatus">Point your phone slowly across the sky.</span><span id="cameraSatelliteStatus" class="camera-note" role="status">Loading live ISS and Hubble orbital data…</span><div id="cameraTargetList" class="camera-target-list" aria-label="Select a planet, star, galaxy, or spacecraft"></div><div id="cameraSelection" class="camera-selection" aria-live="polite" hidden><strong id="cameraSelectionTitle"></strong><p id="cameraSelectionPosition"></p><p id="cameraSelectionInfo"></p><p id="cameraSelectionMotion"></p></div><span class="camera-moon" id="cameraMoonInfo">Moon location appears after camera and location access.</span><span class="camera-note">Spacecraft bearings remain listed even when they are outside the camera view or below your horizon. Positions use current CelesTrak orbital elements. Arrows show calculated apparent drift over 10 minutes with your phone held still. Tap a marker or target for details. Catalogue markers are calculated directions, not camera detections; visibility depends on sky conditions and brightness.</span></div>
     <button id="closeCamera" class="camera-close" type="button">Close camera</button>
   </section>
   <footer>Planet positions calculated with Astronomy Engine. Spacecraft tracked using CelesTrak orbital elements and satellite.js (MIT-licensed). Educational sky positions are approximate, not navigation data.</footer>
@@ -445,8 +445,16 @@
       list.replaceChildren();
       const satelliteStatus = document.getElementById("cameraSatelliteStatus");
       if (satelliteStatus) {
-        const states = trackedSpacecraft.map(item => satelliteRecords.has(item.id) ? item.name + " live" : item.name + " unavailable");
-        satelliteStatus.textContent = "Live orbital feed · " + states.join(" · ");
+        const states = trackedSpacecraft.map(item => {
+          const target = cameraPositions.find(candidate => candidate.name === item.name);
+          if (target) {
+            const horizon = target.altitude >= 0 ? "above" : "below";
+            return item.name + ": " + compassDirection(target.azimuth) + " " + target.azimuth.toFixed(0) + "°, altitude " + target.altitude.toFixed(1) + "° " + horizon + " horizon";
+          }
+          if (!satelliteRecords.has(item.id)) return item.name + ": live orbit data unavailable";
+          return item.name + ": waiting for location permission";
+        });
+        satelliteStatus.textContent = "Live spacecraft sky positions · " + states.join(" · ");
       }
       cameraPositions.forEach(target => {
         const button = document.createElement("button");
@@ -486,7 +494,7 @@
       let distance = "";
       if (Number.isFinite(target.distanceLightYears)) distance = " Distance: " + target.distanceLightYears.toLocaleString() + " light-years.";
       else if (Number.isFinite(target.distance)) distance = " Sun distance: " + target.distance.toFixed(3) + " AU.";
-      else if (target.category === "satellite") distance = " Current altitude " + target.altitudeKm.toFixed(1) + " km; range from you " + target.rangeKm.toFixed(1) + " km; speed " + Math.round(target.speedKmh).toLocaleString() + " km/h. Ground position " + target.latitude.toFixed(2) + "°, " + target.longitude.toFixed(2) + "°. Orbital elements epoch " + target.elementsEpoch.toISOString() + ".";
+      else if (target.category === "satellite") distance = " Current altitude " + target.altitudeKm.toFixed(1) + " km; range from you " + target.rangeKm.toFixed(1) + " km; speed " + Math.round(target.speedKmh).toLocaleString() + " km/h. Ground position " + target.latitude.toFixed(2) + "°, " + target.longitude.toFixed(2) + "°. Orbit data refreshed " + target.elementsRefreshedAt.toLocaleTimeString([], { timeZone: "UTC", hour: "2-digit", minute: "2-digit", second: "2-digit", timeZoneName: "short" }) + ".";
       document.getElementById("cameraSelectionInfo").textContent = info + structure + distance;
       document.getElementById("cameraSelectionMotion").textContent = describeApparentMotion(target);
     }
@@ -812,7 +820,7 @@
         markers++;
       }
       if (markers === 0) {
-        document.getElementById("cameraStatus").textContent = "No planet or Moon marker in this camera direction. Turn slowly; bodies below the horizon are not shown.";
+        document.getElementById("cameraStatus").textContent = "No sky targets in this camera direction. Open Sky Guide for live bearings, then turn slowly; objects below the horizon are listed but not drawn over the camera.";
       } else {
         document.getElementById("cameraStatus").textContent = markers + " sky marker" + (markers === 1 ? "" : "s") + " in view · tap one for details · " + (cameraOrientation.absolute ? "compass active" : "compass may need calibration");
       }
@@ -1006,7 +1014,7 @@
         }
         const satrec = window.satellite.twoline2satrec(lines[lineIndex], secondLine);
         if (satrec.error) throw new Error("Invalid orbital elements for NORAD " + item.id + " (SGP4 error " + satrec.error + ")");
-        satelliteRecords.set(item.id, { ...item, satrec, elementsEpoch: new Date() });
+        satelliteRecords.set(item.id, { ...item, satrec, elementsRefreshedAt: new Date() });
       }));
       outcomes.forEach((result, index) => {
         if (result.status === "rejected") console.warn("Could not load live orbital elements for " + trackedSpacecraft[index].fullName + ":", result.reason);
