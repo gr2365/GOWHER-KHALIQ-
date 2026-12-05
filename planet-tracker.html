@@ -130,6 +130,12 @@
     .spacecraft-hud button strong { display: block; color: #67e8f9; font-size: 13px; }
     .spacecraft-hud button span { display: block; margin-top: 2px; color: #dbeafe; }
     .spacecraft-hud button:active { border-color: white; background: #172554; }
+    .below-horizon-hud { position: absolute; left: 12px; bottom: max(12px,env(safe-area-inset-bottom)); z-index: 3; width: min(560px,calc(100% - 112px)); padding: 8px 10px; border: 1px solid #fbbf2466; border-radius: 12px; color: #fde68a; background: #020617ed; box-shadow: 0 4px 18px #0009; }
+    .below-horizon-hud[hidden] { display: none; }
+    .below-horizon-title { display: block; margin-bottom: 5px; font-size: 11px; font-weight: 900; letter-spacing: .04em; text-transform: uppercase; }
+    .below-horizon-items { display: flex; gap: 5px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: thin; }
+    .below-horizon-item { flex: 0 0 auto; padding: 5px 8px; border: 1px solid #fbbf2455; border-radius: 999px; color: #fffbeb; background: #1c1917dd; font: 700 11px system-ui; cursor: pointer; }
+    .below-horizon-item:hover { border-color: #fde68a; background: #422006; }
     .camera-selection { margin-top: 8px; padding: 9px 11px; border: 1px solid #67e8f966; border-radius: 12px; background: #0f172add; text-align: left; }
     .camera-selection[hidden] { display: none; }
     .camera-selection strong { font-size: 15px; }
@@ -235,6 +241,7 @@
     <video id="cameraVideo" autoplay playsinline muted></video>
     <canvas id="cameraOverlay" aria-label="Calculated directions of planets, stars, and nearby galaxies"></canvas>
     <div id="spacecraftHud" class="spacecraft-hud" aria-label="Live spacecraft sky directions"></div>
+    <div id="belowHorizonHud" class="below-horizon-hud" aria-label="Celestial targets below the horizon" hidden><span class="below-horizon-title">Below horizon · direction only</span><div id="belowHorizonItems" class="below-horizon-items"></div></div>
     <button id="cameraGuideToggle" class="camera-guide-toggle" type="button" aria-expanded="false" aria-controls="cameraGuide">✦ Sky guide</button>
     <div id="cameraGuide" class="camera-guide" hidden><strong>Planets, nearby stars &amp; galaxies</strong><br><span id="cameraStatus">Point your phone slowly across the sky.</span><span id="cameraSatelliteStatus" class="camera-note" role="status">Loading live ISS and Hubble orbital data…</span><div id="cameraTargetList" class="camera-target-list" aria-label="Select a planet, star, galaxy, or spacecraft"></div><div id="cameraSelection" class="camera-selection" aria-live="polite" hidden><strong id="cameraSelectionTitle"></strong><p id="cameraSelectionPosition"></p><p id="cameraSelectionInfo"></p><p id="cameraSelectionMotion"></p></div><span class="camera-moon" id="cameraMoonInfo">Moon location appears after camera and location access.</span><span class="camera-note">Spacecraft bearings remain listed even when they are outside the camera view or below your horizon. Positions use current CelesTrak orbital elements. Arrows show calculated apparent drift over 10 minutes with your phone held still. Tap a marker or target for details. Catalogue markers are calculated directions, not camera detections; visibility depends on sky conditions and brightness.</span></div>
     <button id="closeCamera" class="camera-close" type="button">Close camera</button>
@@ -465,6 +472,7 @@
         satelliteStatus.textContent = "Live spacecraft sky positions · " + states.join(" · ");
       }
       renderSpacecraftHud();
+      renderBelowHorizonHud();
       cameraPositions.forEach(target => {
         const button = document.createElement("button");
         button.type = "button";
@@ -507,6 +515,24 @@
           else setCameraGuideOpen(true);
         });
         hud.appendChild(button);
+      });
+    }
+
+    function renderBelowHorizonHud() {
+      const panel = document.getElementById("belowHorizonHud");
+      const items = document.getElementById("belowHorizonItems");
+      if (!panel || !items) return;
+      items.replaceChildren();
+      const below = cameraPositions.filter(target => Number.isFinite(target.altitude) && target.altitude < 0);
+      panel.hidden = document.getElementById("cameraView").hidden || below.length === 0;
+      below.forEach(target => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "below-horizon-item";
+        button.textContent = target.name + " · " + compassDirection(target.azimuth) + " " + target.azimuth.toFixed(0) + "° · " + Math.abs(target.altitude).toFixed(1) + "° below";
+        button.setAttribute("aria-label", target.name + " is " + Math.abs(target.altitude).toFixed(1) + " degrees below the horizon toward " + compassDirection(target.azimuth) + ". Show details.");
+        button.addEventListener("click", () => selectCameraTarget(target.name));
+        items.appendChild(button);
       });
     }
 
