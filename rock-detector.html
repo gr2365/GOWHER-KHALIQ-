@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Use your camera and rock-texture clues to explore whether a sample may be sedimentary, igneous, or metamorphic.">
+  <title>Camera Rock Identifier | Gowher Khaliq</title>
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7727917743468278" crossorigin="anonymous"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; color: #e5e7eb; background: radial-gradient(ellipse at 50% 0,#14532d,#111827 58%,#070b13); font: 16px/1.6 system-ui,sans-serif; }
+    header { padding: 38px 16px 24px; text-align: center; }
+    header h1 { margin: 0; color: #dcfce7; font-size: clamp(2rem,6vw,3rem); }
+    header p { max-width: 760px; margin: 8px auto 0; color: #cbd5e1; }
+    main { width: min(940px,calc(100% - 24px)); margin: 0 auto 36px; }
+    .panel { margin: 16px 0; padding: 20px; border: 1px solid #86efac44; border-radius: 18px; background: #0b1512ed; box-shadow: 0 16px 45px #0006; }
+    h2 { margin: 0 0 10px; color: #86efac; font-size: clamp(1.2rem,4vw,1.55rem); }
+    .muted { color: #b6c4bd; }
+    .camera-frame { position: relative; display: grid; min-height: 230px; max-height: 58vh; aspect-ratio: 4/3; place-items: center; overflow: hidden; border: 1px solid #64748b; border-radius: 15px; background: radial-gradient(circle,#334155,#020617); }
+    video, .captured-image { width: 100%; height: 100%; object-fit: contain; }
+    .camera-placeholder { position: absolute; padding: 18px; color: #cbd5e1; text-align: center; pointer-events: none; }
+    .camera-frame.live .camera-placeholder, .camera-frame.captured .camera-placeholder { display: none; }
+    .captured-image[hidden],video[hidden] { display: none; }
+    .controls { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 13px; }
+    button { padding: 11px 15px; border: 1px solid #86efac99; border-radius: 11px; color: #052e16; background: linear-gradient(135deg,#bbf7d0,#6ee7b7); font: 800 14px system-ui; cursor: pointer; }
+    button.secondary { color: #e2e8f0; border-color: #64748b; background: #1e293b; }
+    button:disabled { opacity: .55; cursor: not-allowed; }
+    .status { margin-top: 12px; padding: 11px 13px; border-radius: 11px; background: #17211d; color: #d1fae5; }
+    .status.error { border: 1px solid #f87171; color: #fecaca; }
+    .privacy { margin-top: 10px; color: #9fb3a7; font-size: 13px; }
+    fieldset { margin: 14px 0; padding: 14px; border: 1px solid #64748b88; border-radius: 13px; }
+    legend { padding: 0 7px; color: #bbf7d0; font-weight: 800; }
+    .clues { display: grid; grid-template-columns: repeat(auto-fit,minmax(230px,1fr)); gap: 7px 12px; }
+    .clue { display: flex; gap: 9px; align-items: flex-start; padding: 8px; border-radius: 9px; background: #111c18; }
+    .clue input { width: 18px; height: 18px; margin: 2px 0 0; accent-color: #34d399; flex: 0 0 auto; }
+    .clue small { display: block; color: #9fb3a7; }
+    #results[hidden] { display: none; }
+    .result-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(190px,1fr)); gap: 10px; }
+    .result-card { padding: 13px; border: 1px solid #64748b88; border-radius: 13px; background: #111c18; }
+    .result-card h3 { margin: 0 0 6px; color: #d1fae5; }
+    .result-card p { margin: 0; color: #cbd5e1; font-size: 14px; }
+    .result-card.top { border-color: #34d399; box-shadow: 0 0 18px #34d39922; }
+    .result-label { display: inline-block; margin-bottom: 6px; padding: 3px 8px; border-radius: 999px; color: #052e16; background: #86efac; font-size: 11px; font-weight: 900; }
+    .warning { border-left: 4px solid #fbbf24; color: #fde68a; }
+    a { color: #86efac; }
+    footer { padding: 20px; color: #94a3b8; text-align: center; }
+    @media(max-width:520px) { .panel { padding: 15px; } .camera-frame { min-height: 200px; } }
+  </style>
+</head>
+<body>
+  <header><h1>Camera Rock Identifier</h1><p>Frame a sample, capture its texture, then choose the clues you can see to compare sedimentary, igneous and metamorphic possibilities.</p></header>
+  <main>
+    <section class="panel" aria-labelledby="cameraTitle">
+      <h2 id="cameraTitle">1. View and capture a rock</h2>
+      <p class="muted">Place the rock in bright, even light and hold the camera close enough to show its surface texture. The camera gives you a local reference image; it does not automatically identify the rock.</p>
+      <div class="camera-frame" id="cameraFrame">
+        <video id="cameraVideo" autoplay muted playsinline hidden aria-label="Live camera preview of rock sample"></video>
+        <img id="capturedImage" class="captured-image" alt="Captured rock sample preview" hidden>
+        <div class="camera-placeholder">Your camera preview or captured rock photo will appear here.</div>
+      </div>
+      <div class="controls">
+        <button id="startCamera" type="button">Start live camera</button>
+        <button id="capturePhoto" type="button" class="secondary" disabled>Capture rock</button>
+        <button id="retakePhoto" type="button" class="secondary" hidden>Retake photo</button>
+        <button id="stopCamera" type="button" class="secondary" disabled>Stop camera</button>
+      </div>
+      <p id="cameraStatus" class="status" role="status" aria-live="polite">Camera is off. Start the camera to inspect a sample.</p>
+      <p class="privacy">Privacy: video and captured image stay in this browser session; this page does not upload them.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="clueTitle">
+      <h2 id="clueTitle">2. Select visible clues</h2>
+      <p class="muted">Look at the sample (and captured preview if helpful). Select only features you can actually observe. A fresh, unweathered surface is more useful than a polished or soil-covered one.</p>
+      <fieldset><legend>Sedimentary clues</legend><div class="clues">
+        <label class="clue"><input type="checkbox" name="clue" value="bedding"><span>Visible layers or bedding<small>Parallel beds, laminations, or a repeated layer pattern.</small></span></label>
+        <label class="clue"><input type="checkbox" name="clue" value="clasts"><span>Grains or fragments cemented together<small>Sand-sized grains, rounded pebbles, or mixed rock fragments.</small></span></label>
+        <label class="clue"><input type="checkbox" name="clue" value="fossils"><span>Fossils or shell fragments<small>Recognizable remains or shell-rich material; not every sedimentary rock contains fossils.</small></span></label>
+        <label class="clue"><input type="checkbox" name="clue" value="soft"><span>Relatively soft or crumbly surface<small>A weak clue only: weathering and mineral composition also affect hardness.</small></span></label>
+      </div></fieldset>
+      <fieldset><legend>Igneous clues</legend><div class="clues">
+        <label class="clue"><input type="checkbox" name="clue" value="interlocking"><span>Interlocking crystals, no obvious layers<small>Crystals fit together like a mosaic rather than separate grains in cement.</small></span></label>
+        <label class="clue"><input type="checkbox" name="clue" value="vesicles"><span>Many rounded holes or bubbles<small>Vesicles can form when gas bubbles are trapped in cooling lava.</small></span></label>
+        <label class="clue"><input type="checkbox" name="clue" value="glassy"><span>Glassy texture<small>A smooth, glass-like surface with no visible crystals (for example, obsidian).</small></span></label>
+      </div></fieldset>
+      <fieldset><legend>Metamorphic clues</legend><div class="clues">
+        <label class="clue"><input type="checkbox" name="clue" value="foliation"><span>Minerals aligned in sheets, bands, or wavy layers<small>Foliation or mineral banding produced as rock changes under heat and pressure.</small></span></label>
+        <label class="clue"><input type="checkbox" name="clue" value="mica"><span>Shiny flakes or minerals aligned in one direction<small>Aligned mica can create a foliated appearance; shine alone is not diagnostic.</small></span></label>
+        <label class="clue"><input type="checkbox" name="clue" value="recrystallized"><span>Sugary, interlocking crystals with no fossils or bedding<small>Recrystallized texture can occur in marble or quartzite; other rocks can look similar.</small></span></label>
+      </div></fieldset>
+      <div class="controls"><button id="identify" type="button">Compare rock groups</button><button id="clearClues" type="button" class="secondary">Clear clues</button></div>
+    </section>
+
+    <section id="results" class="panel" aria-labelledby="resultTitle" hidden>
+      <h2 id="resultTitle">Possible rock groups</h2>
+      <p id="resultSummary" class="muted"></p>
+      <div id="resultCards" class="result-grid"></div>
+      <p class="warning panel">This is a clue-based learning aid, not laboratory identification. A photo cannot reliably establish mineral composition, hardness, acid reaction, or how the rock formed. Check a fresh surface and compare with a geology reference or ask a geologist before using an identification for research, collecting, or safety.</p>
+    </section>
+    <section class="panel"><h2>Need more certainty?</h2><p class="muted">Note grain size, mineral crystals, layering and how the rock breaks. A hand lens, streak/hardness tests and (for suspected carbonate rocks) a supervised dilute-acid test can add evidence. Use suitable safety precautions and never apply acid to an unknown sample without guidance.</p><p><a href="/geology-notes.html">Review the geology notes</a> · <a href="/">Back to homepage</a></p></section>
+  </main>
+  <footer>Educational geology tool · Camera access is requested only after you press Start live camera.</footer>
+  <script>
+    const video = document.getElementById("cameraVideo");
+    const frame = document.getElementById("cameraFrame");
+    const photo = document.getElementById("capturedImage");
+    const status = document.getElementById("cameraStatus");
+    let stream = null;
+
+    function setCameraStatus(message, isError) {
+      status.textContent = message;
+      status.classList.toggle("error", Boolean(isError));
+    }
+
+    async function startCamera() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        setCameraStatus("Live camera is not available in this browser. Open the secure site in a current browser, or use the geology notes.", true);
+        return;
+      }
+      document.getElementById("startCamera").disabled = true;
+      setCameraStatus("Requesting camera permission…");
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
+        video.srcObject = stream;
+        await video.play();
+        video.hidden = false;
+        photo.hidden = true;
+        frame.classList.add("live");
+        frame.classList.remove("captured");
+        document.getElementById("capturePhoto").disabled = false;
+        document.getElementById("retakePhoto").hidden = true;
+        document.getElementById("stopCamera").disabled = false;
+        setCameraStatus("Camera is live. Frame the rock surface, then capture a photo to inspect its texture.");
+      } catch (error) {
+        console.error("Could not start rock camera:", error);
+        const reason = error && error.name === "NotAllowedError" ? "Camera permission was denied. Allow camera access in browser settings and try again." : "Could not start the camera. Check that another app is not using it, then retry.";
+        setCameraStatus(reason, true);
+      } finally {
+        document.getElementById("startCamera").disabled = false;
+      }
+    }
+
+    function capturePhoto() {
+      if (!stream || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) {
+        setCameraStatus("Wait for the camera image to appear, then capture the rock.", true);
+        return;
+      }
+      const canvas = document.createElement("canvas");
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      const context = canvas.getContext("2d");
+      if (!context) {
+        setCameraStatus("Could not capture a preview in this browser.", true);
+        return;
+      }
+      context.drawImage(video, 0, 0, canvas.width, canvas.height);
+      photo.src = canvas.toDataURL("image/jpeg", 0.88);
+      photo.hidden = false;
+      frame.classList.add("captured");
+      frame.classList.remove("live");
+      video.hidden = true;
+      document.getElementById("retakePhoto").hidden = false;
+      setCameraStatus("Photo captured locally. Select the observable texture clues below; the image is not uploaded or automatically classified.");
+    }
+
+    function retakePhoto() {
+      if (stream) {
+        video.hidden = false;
+        photo.hidden = true;
+        frame.classList.add("live");
+        frame.classList.remove("captured");
+        document.getElementById("retakePhoto").hidden = true;
+        setCameraStatus("Camera is live again. Frame the rock and capture when ready.");
+      } else {
+        photo.hidden = true;
+        frame.classList.remove("captured");
+        document.getElementById("retakePhoto").hidden = true;
+        setCameraStatus("Photo cleared. Start the camera to capture another sample.");
+      }
+    }
+
+    function stopCamera() {
+      if (stream) stream.getTracks().forEach(track => track.stop());
+      stream = null;
+      video.srcObject = null;
+      video.hidden = true;
+      document.getElementById("capturePhoto").disabled = true;
+      document.getElementById("stopCamera").disabled = true;
+      if (!photo.hidden) {
+        frame.classList.remove("live");
+        frame.classList.add("captured");
+        setCameraStatus("Camera stopped. Your captured photo remains in this browser session.");
+      } else {
+        frame.classList.remove("live", "captured");
+        setCameraStatus("Camera is off. Start the camera to inspect another sample.");
+      }
+    }
+
+    const groupInfo = {
+      sedimentary: { title: "Sedimentary", examples: "Examples: sandstone, shale, conglomerate, limestone.", explanation: "Often formed as particles, chemical precipitates, or biological material accumulate and become rock." },
+      igneous: { title: "Igneous", examples: "Examples: granite, basalt, pumice, obsidian.", explanation: "Formed when molten rock cools and solidifies; crystals, glass, or gas-bubble holes may be visible." },
+      metamorphic: { title: "Metamorphic", examples: "Examples: slate, schist, gneiss, marble, quartzite.", explanation: "Formed when existing rock changes under heat, pressure, or fluids without completely melting." }
+    };
+    const clueWeights = {
+      bedding: { sedimentary: 3 }, clasts: { sedimentary: 3 }, fossils: { sedimentary: 4 }, soft: { sedimentary: 1 },
+      interlocking: { igneous: 2, metamorphic: 1 }, vesicles: { igneous: 4 }, glassy: { igneous: 4 },
+      foliation: { metamorphic: 4 }, mica: { metamorphic: 3 }, recrystallized: { metamorphic: 2, igneous: 1 }
+    };
+
+    function compareGroups() {
+      const selected = Array.from(document.querySelectorAll('input[name="clue"]:checked')).map(input => input.value);
+      const resultPanel = document.getElementById("results");
+      const summary = document.getElementById("resultSummary");
+      const cards = document.getElementById("resultCards");
+      cards.replaceChildren();
+      if (selected.length === 0) {
+        resultPanel.hidden = false;
+        summary.textContent = "Select at least one visible feature to compare rock groups. The camera preview alone is not used to guess the rock.";
+        resultPanel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        return;
+      }
+      const scores = { sedimentary: 0, igneous: 0, metamorphic: 0 };
+      selected.forEach(clue => Object.entries(clueWeights[clue]).forEach(([group, weight]) => { scores[group] += weight; }));
+      const ranking = Object.keys(scores).sort((a, b) => scores[b] - scores[a]);
+      const strongest = scores[ranking[0]];
+      const tied = ranking.filter(group => scores[group] === strongest);
+      if (strongest < 2) summary.textContent = "The selected clues are weak or shared by several rock groups. This sample is inconclusive from these observations alone.";
+      else if (tied.length > 1) summary.textContent = "The clues point to more than one possibility. Rock textures overlap, so use the examples below as a comparison rather than a final ID.";
+      else summary.textContent = "Best visual match from the clues selected: " + groupInfo[ranking[0]].title + ". Compare alternatives too; this is not a definitive identification.";
+
+      ranking.forEach((group, index) => {
+        const card = document.createElement("article");
+        card.className = "result-card" + (strongest >= 2 && scores[group] === strongest ? " top" : "");
+        if (scores[group] === strongest && strongest >= 2) {
+          const label = document.createElement("span");
+          label.className = "result-label";
+          label.textContent = tied.length > 1 ? "Possible match" : "Strongest clue match";
+          card.appendChild(label);
+        }
+        const heading = document.createElement("h3");
+        heading.textContent = groupInfo[group].title + " · " + scores[group] + " clue points";
+        const explanation = document.createElement("p");
+        explanation.textContent = groupInfo[group].explanation;
+        const examples = document.createElement("p");
+        examples.style.marginTop = "7px";
+        examples.textContent = groupInfo[group].examples;
+        card.append(heading, explanation, examples);
+        cards.appendChild(card);
+      });
+      resultPanel.hidden = false;
+      resultPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    document.getElementById("startCamera").addEventListener("click", startCamera);
+    document.getElementById("capturePhoto").addEventListener("click", capturePhoto);
+    document.getElementById("retakePhoto").addEventListener("click", retakePhoto);
+    document.getElementById("stopCamera").addEventListener("click", stopCamera);
+    document.getElementById("identify").addEventListener("click", compareGroups);
+    document.getElementById("clearClues").addEventListener("click", () => {
+      document.querySelectorAll('input[name="clue"]').forEach(input => { input.checked = false; });
+      document.getElementById("results").hidden = true;
+    });
+    window.addEventListener("pagehide", stopCamera);
+  </script>
+</body>
+</html>
