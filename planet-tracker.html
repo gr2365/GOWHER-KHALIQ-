@@ -243,10 +243,10 @@
     <div id="spacecraftHud" class="spacecraft-hud" aria-label="Live spacecraft sky directions"></div>
     <div id="belowHorizonHud" class="below-horizon-hud" aria-label="Celestial targets below the horizon" hidden><span class="below-horizon-title">Below horizon · direction only</span><div id="belowHorizonItems" class="below-horizon-items"></div></div>
     <button id="cameraGuideToggle" class="camera-guide-toggle" type="button" aria-expanded="false" aria-controls="cameraGuide">✦ Sky guide</button>
-    <div id="cameraGuide" class="camera-guide" hidden><strong>Planets, nearby stars &amp; galaxies</strong><br><span id="cameraStatus">Point your phone slowly across the sky.</span><span id="cameraSatelliteStatus" class="camera-note" role="status">Loading live ISS and Hubble orbital data…</span><div id="cameraTargetList" class="camera-target-list" aria-label="Select a planet, star, galaxy, or spacecraft"></div><div id="cameraSelection" class="camera-selection" aria-live="polite" hidden><strong id="cameraSelectionTitle"></strong><p id="cameraSelectionPosition"></p><p id="cameraSelectionInfo"></p><p id="cameraSelectionMotion"></p></div><span class="camera-moon" id="cameraMoonInfo">Moon location appears after camera and location access.</span><span class="camera-note">Spacecraft bearings remain listed even when they are outside the camera view or below your horizon. Positions use current CelesTrak orbital elements. Arrows show calculated apparent drift over 10 minutes with your phone held still. Tap a marker or target for details. Catalogue markers are calculated directions, not camera detections; visibility depends on sky conditions and brightness.</span></div>
+    <div id="cameraGuide" class="camera-guide" hidden><strong>Planets, constellations &amp; deep-sky objects</strong><br><span id="cameraStatus">Point your phone slowly across the sky.</span><span id="cameraSatelliteStatus" class="camera-note" role="status">Loading live ISS and Hubble orbital data…</span><span id="jplSkyStatus" class="camera-note" role="status">JPL comet and Voyager positions load after location access.</span><div id="cameraTargetList" class="camera-target-list" aria-label="Select a planet, constellation, meteor shower, star, galaxy, comet, or spacecraft"></div><div id="cameraSelection" class="camera-selection" aria-live="polite" hidden><strong id="cameraSelectionTitle"></strong><p id="cameraSelectionPosition"></p><p id="cameraSelectionInfo"></p><p id="cameraSelectionMotion"></p></div><span class="camera-moon" id="cameraMoonInfo">Moon location appears after camera and location access.</span><span class="camera-note">Voyager and comet positions use NASA/JPL Horizons; satellites use CelesTrak. Meteor-shower markers show approximate radiant directions (meteors, not asteroids). Constellation lines and neutron-star positions are catalog guides. Tap a target for details.</span></div>
     <button id="closeCamera" class="camera-close" type="button">Close camera</button>
   </section>
-  <footer>Planet positions calculated with Astronomy Engine. Spacecraft tracked using CelesTrak orbital elements and satellite.js (MIT-licensed). Educational sky positions are approximate, not navigation data.</footer>
+  <footer>Planet positions use Astronomy Engine; spacecraft and comet ephemerides use NASA/JPL Horizons and CelesTrak. Fixed-star, pulsar, meteor-radiant, and constellation positions are catalog guides. This educational overlay is not optical detection or navigation.</footer>
   <script src="/astronomy-engine.browser.min.js"></script>
   <script src="/satellite.min.js"></script>
   <script>
@@ -271,6 +271,35 @@
       { name: "Small Magellanic Cloud", category: "galaxy", ra: 0.879, dec: -72.828, distanceLightYears: 200000, color: "#c9b5ff", info: "A nearby dwarf galaxy and companion of the Milky Way, best seen from the Southern Hemisphere." },
       { name: "Andromeda Galaxy", category: "galaxy", ra: 0.712, dec: 41.269, distanceLightYears: 2500000, color: "#8ce9ff", info: "The nearest large spiral galaxy to the Milky Way, about 2.5 million light-years away." }
     ];
+    const constellations = [
+      { name: "Orion", color: "#60a5fa", info: "A prominent equatorial constellation. Its three Belt stars form a distinctive short line.", stars: [[5.9195,7.4071],[5.4189,6.3497],[5.6793,-1.9426],[5.6036,-1.2019],[5.5334,-0.2991],[5.2423,-8.2016],[5.7959,-9.6696]], lines: [[0,1],[0,2],[1,4],[2,3],[3,4],[2,5],[4,6],[5,6]] },
+      { name: "Ursa Major", color: "#93c5fd", info: "The Great Bear contains the Big Dipper asterism. The two stars at the bowl's outer edge point approximately toward Polaris.", stars: [[11.0621,61.7508],[11.0307,56.3824],[11.8972,53.6948],[12.2571,57.0326],[12.9005,55.9598],[13.3987,54.9254],[13.7923,49.3133]], lines: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,3]] },
+      { name: "Cassiopeia", color: "#c4b5fd", info: "A northern constellation whose five bright stars make a W or M shape, depending on the time and orientation.", stars: [[0.6751,56.5373],[0.9451,60.7167],[1.4303,60.2353],[1.9066,63.6701],[2.2945,59.1498]], lines: [[0,1],[1,2],[2,3],[3,4]] },
+      { name: "Cygnus", color: "#a5f3fc", info: "The Swan runs along the Milky Way. Its brightest stars form the Northern Cross asterism.", stars: [[20.6905,45.2803],[20.3705,40.2567],[20.7702,33.9703],[19.7496,45.1308],[19.5120,27.9597]], lines: [[0,1],[1,2],[3,1],[1,4]] },
+      { name: "Scorpius", color: "#fda4af", info: "A zodiac constellation with a curved body and a prominent reddish Antares near its center.", stars: [[16.4901,-26.4320],[16.8361,-34.2932],[16.9097,-42.3613],[17.2025,-43.2392],[17.5601,-37.1038],[17.6219,-42.9978],[16.0056,-22.6217]], lines: [[6,0],[0,1],[1,2],[2,3],[3,4],[4,5]] },
+      { name: "Crux", color: "#fef08a", info: "The Southern Cross is a compact southern constellation. Its long axis points approximately toward the south celestial pole.", stars: [[12.4433,-63.0991],[12.5194,-57.1132],[12.7953,-59.6888],[12.2524,-58.7489]], lines: [[0,1],[2,3]] }
+    ];
+    const neutronStars = [
+      { name: "Crab Pulsar", category: "neutron-star", ra: 5.57555, dec: 22.0145, distanceLightYears: 6500, color: "#fb7185", info: "A rapidly rotating neutron star at the center of the Crab Nebula, the remnant of a supernova recorded in 1054. It is far too faint to see without a telescope." },
+      { name: "Vela Pulsar", category: "neutron-star", ra: 8.58907, dec: -45.17643, distanceLightYears: 940, color: "#f0abfc", info: "A young, rapidly rotating neutron star in the Vela supernova remnant. Its pulsar is not visible to the naked eye." }
+    ];
+    const meteorShowers = [
+      { name: "Quadrantids radiant", shortName: "Quadrantids", category: "meteor-shower", ra: 15.3333, dec: 49.7, peak: "Jan 3–4", activeStart: [12,26], activeEnd: [1,16], color: "#fbbf24", info: "The Quadrantids are a brief annual meteor shower. The radiant is approximate; meteors streak away from this direction. Shower meteors are small particles burning in Earth's atmosphere, not an asteroid shower." },
+      { name: "Lyrids radiant", shortName: "Lyrids", category: "meteor-shower", ra: 18.0667, dec: 34.0, peak: "Apr 22", activeStart: [4,16], activeEnd: [4,25], color: "#fcd34d", info: "The Lyrids are an annual April meteor shower associated with comet C/1861 G1 Thatcher. The radiant marker is approximate; individual meteors appear as streaks." },
+      { name: "Eta Aquariids radiant", shortName: "Eta Aquariids", category: "meteor-shower", ra: 22.45, dec: -1.0, peak: "May 5–6", activeStart: [4,19], activeEnd: [5,28], color: "#fb923c", info: "The Eta Aquariids are debris from Halley's Comet. Their radiant is in Aquarius; actual meteors streak across a wide area of sky." },
+      { name: "Delta Aquariids radiant", shortName: "Southern Delta Aquariids", category: "meteor-shower", ra: 22.7, dec: -16.0, peak: "Jul 29–30", activeStart: [7,12], activeEnd: [8,23], color: "#f97316", info: "The Southern Delta Aquariids are an annual southern-sky meteor shower. The radiant is approximate and individual meteors travel away from it." },
+      { name: "Perseids radiant", shortName: "Perseids", category: "meteor-shower", ra: 3.2, dec: 58.0, peak: "Aug 12–13", activeStart: [7,17], activeEnd: [8,24], color: "#fde68a", info: "The Perseids are debris from comet 109P/Swift–Tuttle. The radiant is in Perseus; meteors are fast streaks, not stationary points." },
+      { name: "Orionids radiant", shortName: "Orionids", category: "meteor-shower", ra: 6.4, dec: 16.0, peak: "Oct 21–22", activeStart: [10,2], activeEnd: [11,7], color: "#fbbf24", info: "The Orionids are debris from Halley's Comet. Their radiant lies near Orion; the shower is visible from both hemispheres." },
+      { name: "Leonids radiant", shortName: "Leonids", category: "meteor-shower", ra: 10.15, dec: 22.0, peak: "Nov 17–18", activeStart: [11,6], activeEnd: [11,30], color: "#f87171", info: "The Leonids are debris from comet 55P/Tempel–Tuttle. Outbursts can occur, but strong storms are not guaranteed every year." },
+      { name: "Geminids radiant", shortName: "Geminids", category: "meteor-shower", ra: 7.4667, dec: 33.8, peak: "Dec 13–14", activeStart: [12,4], activeEnd: [12,17], color: "#e879f9", info: "The Geminids are a strong annual meteor shower associated with asteroid 3200 Phaethon. Meteors streak away from the radiant in Gemini." },
+      { name: "Ursids radiant", shortName: "Ursids", category: "meteor-shower", ra: 14.5, dec: 75.0, peak: "Dec 21–22", activeStart: [12,17], activeEnd: [12,26], color: "#c4b5fd", info: "The Ursids are a modest annual meteor shower associated with comet 8P/Tuttle. Its radiant is near Ursa Minor." }
+    ];
+    const horizonBodies = [
+      { name: "Voyager 1", command: "-31", category: "voyager", color: "#f0abfc", info: "NASA's Voyager 1 spacecraft is in interstellar space. Its sky position and distance are calculated live by NASA/JPL Horizons; the displayed marker represents its direction, not a camera-visible object." },
+      { name: "1P/Halley", command: "90000030", category: "comet", color: "#a7f3d0", info: "Halley's Comet follows an elongated orbit and returns to the inner Solar System about every 76 years. Position is calculated live by NASA/JPL Horizons; it may be too faint to see." },
+      { name: "67P/Churyumov–Gerasimenko", command: "DES=67P;", category: "comet", color: "#86efac", info: "A Jupiter-family comet visited by ESA's Rosetta mission. The current sky direction is calculated by NASA/JPL Horizons; it is not necessarily visible." },
+      { name: "12P/Pons–Brooks", command: "DES=12P;", category: "comet", color: "#6ee7b7", info: "A periodic Halley-type comet with an orbital period of about 71 years. Its current sky direction is calculated by NASA/JPL Horizons." }
+    ];
     const canvas = document.getElementById("map");
     const ctx = canvas.getContext("2d");
     let positions = [];
@@ -285,6 +314,10 @@
     const satelliteRecords = new Map();
     const satelliteErrors = new Map();
     let satelliteFetchActive = false;
+    const jplSkyRecords = new Map();
+    const jplSkyErrors = new Map();
+    let jplSkyFetchActive = false;
+    let jplSkyObserverKey = "";
     const trackedSpacecraft = [
       { id: 25544, name: "ISS", fullName: "International Space Station", color: "#68e1ff", info: "A crewed research laboratory in low Earth orbit, travelling at roughly 28,000 km/h." },
       { id: 20580, name: "Hubble", fullName: "Hubble Space Telescope", color: "#d8b4fe", info: "NASA and ESA’s space telescope in low Earth orbit. Hubble orbits Earth about every 95 minutes." }
@@ -378,6 +411,27 @@
             const futureHorizontal = Astronomy.Horizon(future, observer, futureEquatorial.ra, futureEquatorial.dec, "normal");
             cameraPositions.push({ ...object, azimuth: currentHorizontal.azimuth, altitude: currentHorizontal.altitude, nextAzimuth: futureHorizontal.azimuth, nextAltitude: futureHorizontal.altitude });
           }
+          for (const object of neutronStars) {
+            const current = horizonFromJ2000(object.ra, object.dec, now);
+            const later = horizonFromJ2000(object.ra, object.dec, future);
+            cameraPositions.push({ ...object, azimuth: current.azimuth, altitude: current.altitude, nextAzimuth: later.azimuth, nextAltitude: later.altitude });
+          }
+          for (const shower of meteorShowers) {
+            const current = horizonFromJ2000(shower.ra, shower.dec, now);
+            const later = horizonFromJ2000(shower.ra, shower.dec, future);
+            cameraPositions.push({ ...shower, azimuth: current.azimuth, altitude: current.altitude, nextAzimuth: later.azimuth, nextAltitude: later.altitude, active: isShowerActive(shower, now) });
+          }
+          for (const constellation of constellations) {
+            const center = constellationCenter(constellation);
+            const current = horizonFromJ2000(center.ra, center.dec, now);
+            const later = horizonFromJ2000(center.ra, center.dec, future);
+            cameraPositions.push({ ...constellation, category: "constellation", ra: center.ra, dec: center.dec, azimuth: current.azimuth, altitude: current.altitude, nextAzimuth: later.azimuth, nextAltitude: later.altitude });
+          }
+          for (const body of jplSkyRecords.values()) {
+            const current = Astronomy.Horizon(now, observer, body.ra, body.dec, "normal");
+            const later = Astronomy.Horizon(future, observer, body.ra, body.dec, "normal");
+            cameraPositions.push({ ...body, azimuth: current.azimuth, altitude: current.altitude, nextAzimuth: later.azimuth, nextAltitude: later.altitude });
+          }
         }
         renderCameraTargetList();
         updateMoonReadout();
@@ -455,6 +509,31 @@
       return ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][Math.round(((azimuth % 360) + 360) % 360 / 45) % 8];
     }
 
+    function horizonFromJ2000(raHours, decDegrees, date) {
+      const vector = Astronomy.VectorFromSphere({ lat: decDegrees, lon: raHours * 15, dist: 1 }, date);
+      const equatorial = Astronomy.EquatorFromVector(Astronomy.RotateVector(Astronomy.Rotation_EQJ_EQD(date), vector));
+      return Astronomy.Horizon(date, observer, equatorial.ra, equatorial.dec, "normal");
+    }
+
+    function constellationCenter(constellation) {
+      let x = 0, y = 0, z = 0;
+      constellation.stars.forEach(([ra, dec]) => {
+        const raRad = ra * 15 * Math.PI / 180;
+        const decRad = dec * Math.PI / 180;
+        x += Math.cos(decRad) * Math.cos(raRad);
+        y += Math.cos(decRad) * Math.sin(raRad);
+        z += Math.sin(decRad);
+      });
+      return { ra: (Math.atan2(y, x) * 12 / Math.PI + 24) % 24, dec: Math.atan2(z, Math.hypot(x, y)) * 180 / Math.PI };
+    }
+
+    function isShowerActive(shower, date) {
+      const monthDay = date.getUTCMonth() * 100 + date.getUTCDate();
+      const start = shower.activeStart[0] * 100 + shower.activeStart[1];
+      const end = shower.activeEnd[0] * 100 + shower.activeEnd[1];
+      return start <= end ? monthDay >= start && monthDay <= end : monthDay >= start || monthDay <= end;
+    }
+
     function renderCameraTargetList() {
       const list = document.getElementById("cameraTargetList");
       list.replaceChildren();
@@ -473,14 +552,18 @@
       }
       renderSpacecraftHud();
       renderBelowHorizonHud();
+      updateJplSkyStatus();
+      const categoryOrder = { planet: 0, moon: 1, satellite: 2, voyager: 3, comet: 4, constellation: 5, "meteor-shower": 6, "neutron-star": 7, star: 8, galaxy: 9 };
+      cameraPositions.sort((a, b) => (categoryOrder[a.category] ?? 10) - (categoryOrder[b.category] ?? 10) || a.name.localeCompare(b.name));
       cameraPositions.forEach(target => {
         const button = document.createElement("button");
         button.type = "button";
         button.className = "camera-target";
         button.dataset.target = target.name;
         button.setAttribute("aria-pressed", String(target.name === selectedCameraTarget));
-        const prefix = target.category === "star" ? "★ " : target.category === "galaxy" ? "◎ " : target.category === "moon" ? "☾ " : target.category === "satellite" ? "🛰 " : "🪐 ";
-        button.textContent = prefix + target.name + " · " + compassDirection(target.azimuth) + " " + target.azimuth.toFixed(0) + "°";
+        const prefix = target.category === "star" ? "★ " : target.category === "neutron-star" ? "✹ " : target.category === "galaxy" ? "◎ " : target.category === "comet" ? "☄ " : target.category === "meteor-shower" ? "✦ " : target.category === "constellation" ? "✧ " : target.category === "moon" ? "☾ " : target.category === "satellite" || target.category === "voyager" ? "🛰 " : "🪐 ";
+        const suffix = target.category === "meteor-shower" ? " · " + (target.active ? "active" : "peak " + target.peak) : "";
+        button.textContent = prefix + (target.shortName || target.name) + " · " + compassDirection(target.azimuth) + " " + target.azimuth.toFixed(0) + "°" + suffix;
         button.addEventListener("click", () => selectCameraTarget(target.name));
         list.appendChild(button);
       });
@@ -536,6 +619,21 @@
       });
     }
 
+    function updateJplSkyStatus() {
+      const output = document.getElementById("jplSkyStatus");
+      if (!output) return;
+      const live = horizonBodies.map(body => {
+        const position = jplSkyRecords.get(body.name);
+        if (position) {
+          const target = cameraPositions.find(item => item.name === body.name);
+          if (target) return body.name + " " + compassDirection(target.azimuth) + " " + target.azimuth.toFixed(0) + "°" + (target.altitude >= 0 ? " above" : " below") + " horizon";
+          return body.name + " position ready";
+        }
+        return body.name + (jplSkyErrors.has(body.name) ? " feed unavailable" : " loading");
+      });
+      output.textContent = "JPL Horizons · " + live.join(" · ");
+    }
+
     function renderCameraSelection() {
       const panel = document.getElementById("cameraSelection");
       const target = cameraPositions.find(item => item.name === selectedCameraTarget);
@@ -548,12 +646,15 @@
       const visibility = target.altitude >= 0 ? "above horizon" : "below horizon";
       document.getElementById("cameraSelectionPosition").textContent = "Direction " + compassDirection(target.azimuth) + " · azimuth " + target.azimuth.toFixed(1) + "° · altitude " + target.altitude.toFixed(1) + "° (" + visibility + ")";
       const type = target.category === "star" ? "Star" : target.category === "galaxy" ? "Galaxy" : target.category === "moon" ? "Natural satellite" : target.category === "satellite" ? "Spacecraft" : "Planet";
-      const info = type + ". " + (target.info || "");
+      const info = (target.category === "meteor-shower" ? "Meteor shower radiant. " : target.category === "constellation" ? "Constellation pattern. " : target.category === "neutron-star" ? "Neutron star / pulsar. " : target.category === "voyager" ? "Interstellar spacecraft. " : target.category === "comet" ? "Comet. " : type + ". ") + (target.info || "");
       const structure = target.structure ? " " + target.structure : "";
       let distance = "";
       if (Number.isFinite(target.distanceLightYears)) distance = " Distance: " + target.distanceLightYears.toLocaleString() + " light-years.";
       else if (Number.isFinite(target.distance)) distance = " Sun distance: " + target.distance.toFixed(3) + " AU.";
       else if (target.category === "satellite") distance = " Current altitude " + target.altitudeKm.toFixed(1) + " km; range from you " + target.rangeKm.toFixed(1) + " km; speed " + Math.round(target.speedKmh).toLocaleString() + " km/h. Ground position " + target.latitude.toFixed(2) + "°, " + target.longitude.toFixed(2) + "°. Orbit data refreshed " + target.elementsRefreshedAt.toLocaleTimeString([], { timeZone: "UTC", hour: "2-digit", minute: "2-digit", second: "2-digit", timeZoneName: "short" }) + ".";
+      else if (target.category === "voyager") distance = " Live NASA/JPL Horizons ephemeris. Distance from Earth: " + target.rangeKm.toLocaleString(undefined, { maximumFractionDigits: 0 }) + " km.";
+      else if (target.category === "comet") distance = " Live NASA/JPL Horizons ephemeris. Distance from Earth: " + target.rangeKm.toLocaleString(undefined, { maximumFractionDigits: 0 }) + " km.";
+      else if (target.category === "meteor-shower") distance = " Annual activity: " + target.activeStart[0] + "/" + target.activeStart[1] + "–" + target.activeEnd[0] + "/" + target.activeEnd[1] + "; usual peak " + target.peak + ". " + (target.active ? "Currently within the approximate activity window." : "Outside the approximate activity window.");
       document.getElementById("cameraSelectionInfo").textContent = info + structure + distance;
       document.getElementById("cameraSelectionMotion").textContent = describeApparentMotion(target);
     }
@@ -748,6 +849,105 @@
       cameraCtx.restore();
     }
 
+    function drawConstellationLines() {
+      cameraCtx.save();
+      for (const constellation of constellations) {
+        const points = constellation.stars.map(([ra, dec]) => {
+          const horizontal = horizonFromJ2000(ra, dec, new Date());
+          if (horizontal.altitude < 0) return null;
+          const projected = projectCameraPosition(horizontal.azimuth, horizontal.altitude);
+          if (!projected || projected.x < 0 || projected.x > window.innerWidth || projected.y < 0 || projected.y > window.innerHeight) return null;
+          return projected;
+        });
+        cameraCtx.strokeStyle = constellation.color + "bb";
+        cameraCtx.lineWidth = 1.5;
+        cameraCtx.setLineDash([5, 4]);
+        for (const [from, to] of constellation.lines) {
+          if (!points[from] || !points[to]) continue;
+          cameraCtx.beginPath();
+          cameraCtx.moveTo(points[from].x, points[from].y);
+          cameraCtx.lineTo(points[to].x, points[to].y);
+          cameraCtx.stroke();
+        }
+      }
+      cameraCtx.setLineDash([]);
+      cameraCtx.restore();
+    }
+
+    function drawConstellationIcon(target, x, y) {
+      cameraCtx.save();
+      cameraCtx.shadowColor = target.color;
+      cameraCtx.shadowBlur = 12;
+      cameraCtx.strokeStyle = target.color;
+      cameraCtx.fillStyle = "#ffffff";
+      cameraCtx.lineWidth = 2;
+      cameraCtx.beginPath();
+      cameraCtx.arc(x, y, 9, 0, Math.PI * 2);
+      cameraCtx.stroke();
+      cameraCtx.beginPath();
+      cameraCtx.arc(x, y, 3, 0, Math.PI * 2);
+      cameraCtx.fill();
+      cameraCtx.restore();
+    }
+
+    function drawNeutronStarIcon(target, x, y) {
+      cameraCtx.save();
+      cameraCtx.strokeStyle = target.color;
+      cameraCtx.shadowColor = target.color;
+      cameraCtx.shadowBlur = 16;
+      cameraCtx.lineWidth = 1.5;
+      for (const radius of [5, 10, 15]) {
+        cameraCtx.beginPath();
+        cameraCtx.arc(x, y, radius, 0, Math.PI * 2);
+        cameraCtx.stroke();
+      }
+      cameraCtx.fillStyle = "#ffffff";
+      cameraCtx.beginPath();
+      cameraCtx.arc(x, y, 3, 0, Math.PI * 2);
+      cameraCtx.fill();
+      cameraCtx.restore();
+    }
+
+    function drawCometIcon(target, x, y) {
+      cameraCtx.save();
+      cameraCtx.shadowColor = target.color;
+      cameraCtx.shadowBlur = 15;
+      const tail = cameraCtx.createLinearGradient(x + 2, y + 2, x - 19, y + 16);
+      tail.addColorStop(0, target.color + "dd");
+      tail.addColorStop(1, target.color + "00");
+      cameraCtx.strokeStyle = tail;
+      cameraCtx.lineWidth = 7;
+      cameraCtx.beginPath();
+      cameraCtx.moveTo(x + 2, y + 2);
+      cameraCtx.lineTo(x - 20, y + 16);
+      cameraCtx.stroke();
+      cameraCtx.fillStyle = "#ffffff";
+      cameraCtx.beginPath();
+      cameraCtx.arc(x, y, 5, 0, Math.PI * 2);
+      cameraCtx.fill();
+      cameraCtx.restore();
+    }
+
+    function drawMeteorRadiant(target, x, y) {
+      cameraCtx.save();
+      cameraCtx.strokeStyle = target.color;
+      cameraCtx.shadowColor = target.color;
+      cameraCtx.shadowBlur = 14;
+      cameraCtx.lineWidth = 2;
+      cameraCtx.beginPath();
+      cameraCtx.arc(x, y, 9, 0, Math.PI * 2);
+      cameraCtx.stroke();
+      cameraCtx.beginPath();
+      cameraCtx.moveTo(x - 15, y + 10);
+      cameraCtx.lineTo(x - 5, y + 3);
+      cameraCtx.moveTo(x + 16, y + 11);
+      cameraCtx.lineTo(x + 5, y + 3);
+      cameraCtx.moveTo(x + 1, y - 18);
+      cameraCtx.lineTo(x, y - 6);
+      cameraCtx.stroke();
+      cameraCtx.restore();
+    }
+
     function drawSatelliteIcon(target, x, y) {
       cameraCtx.save();
       cameraCtx.shadowColor = target.color;
@@ -846,6 +1046,7 @@
         document.getElementById("cameraStatus").textContent = "Allow compass/motion access, then move your phone slowly.";
         return;
       }
+      drawConstellationLines();
       let markers = 0;
       for (const planet of cameraPositions) {
         if (planet.altitude < 0) continue;
@@ -853,10 +1054,14 @@
         if (!point) continue;
         const { x, y } = point;
         if (x < 34 || x > window.innerWidth - 34 || y < 100 || y > window.innerHeight - 55) continue;
-        const radius = planet.category === "galaxy" ? 20 : planet.category === "star" ? 13 : planet.category === "satellite" ? 22 : planet.name === "Saturn" ? 17 : 15;
+        const radius = planet.category === "galaxy" ? 20 : planet.category === "star" ? 13 : planet.category === "satellite" || planet.category === "voyager" ? 22 : planet.category === "comet" ? 16 : planet.name === "Saturn" ? 17 : 15;
         if (planet.category === "star") drawStarIcon(planet, x, y);
+        else if (planet.category === "neutron-star") drawNeutronStarIcon(planet, x, y);
         else if (planet.category === "galaxy") drawGalaxyIcon(planet, x, y);
-        else if (planet.category === "satellite") drawSatelliteIcon(planet, x, y);
+        else if (planet.category === "satellite" || planet.category === "voyager") drawSatelliteIcon(planet, x, y);
+        else if (planet.category === "comet") drawCometIcon(planet, x, y);
+        else if (planet.category === "meteor-shower") drawMeteorRadiant(planet, x, y);
+        else if (planet.category === "constellation") drawConstellationIcon(planet, x, y);
         else drawPlanetIcon(planet, x, y, radius);
         const futurePoint = projectCameraPosition(planet.nextAzimuth, planet.nextAltitude);
         if (futurePoint) drawMotionArrow(x + radius + 8, y + radius + 5, futurePoint.x - x, futurePoint.y - y, planet.color);
@@ -981,6 +1186,7 @@
       await cameraVideo.play();
       const coordinates = locationResult.value.coords;
       observer = new Astronomy.Observer(coordinates.latitude, coordinates.longitude, coordinates.altitude || 0);
+      refreshJplSkyObjects();
       const orientationGranted = results[2].status === "fulfilled" && results[2].value === "granted";
       if (orientationGranted) {
         window.addEventListener("deviceorientation", updateDeviceOrientation, true);
@@ -1005,6 +1211,10 @@
       setCameraGuideOpen(false);
       updatePositions();
     }
+
+    window.setInterval(() => {
+      if (!document.getElementById("cameraView").hidden) refreshJplSkyObjects();
+    }, 60 * 60 * 1000);
 
     document.getElementById("openCamera").addEventListener("click", openCameraSkyView);
     document.getElementById("closeCamera").addEventListener("click", closeCameraSkyView);
@@ -1056,6 +1266,69 @@
         altitudeKm: geodetic.height,
         speedKmh: Math.hypot(propagated.velocity.x, propagated.velocity.y, propagated.velocity.z) * 3600
       };
+    }
+
+    function parseHorizonsRaDec(resultText) {
+      const start = resultText.indexOf("$$SOE");
+      const end = resultText.indexOf("$$EOE");
+      if (start < 0 || end < 0 || end <= start) throw new Error("Horizons response has no ephemeris data block");
+      const row = resultText.slice(start + 5, end).trim().split(/\r?\n/).find(line => line.trim());
+      if (!row) throw new Error("Horizons returned no position rows");
+      const fields = row.split(",").map(field => field.trim());
+      const raDegrees = Number(fields[1]);
+      const decDegrees = Number(fields[2]);
+      if (!Number.isFinite(raDegrees) || !Number.isFinite(decDegrees)) throw new Error("Could not parse Horizons RA/Dec fields");
+      const rangeKm = Number(fields[3]);
+      return { ra: (raDegrees % 360) / 15, dec: decDegrees, rangeKm: Number.isFinite(rangeKm) ? rangeKm : null };
+    }
+
+    async function fetchHorizonsPosition(body, observerLocation, date) {
+      const start = date.toISOString().slice(0, 10);
+      const stopDate = new Date(date.getTime() + 24 * 60 * 60 * 1000);
+      const params = new URLSearchParams({
+        format: "json",
+        COMMAND: "'" + body.command + "'",
+        OBJ_DATA: "'NO'",
+        MAKE_EPHEM: "'YES'",
+        EPHEM_TYPE: "'OBSERVER'",
+        CENTER: "'coord@399'",
+        COORD_TYPE: "'GEODETIC'",
+        SITE_COORD: "'" + observerLocation.longitude.toFixed(6) + "," + observerLocation.latitude.toFixed(6) + "," + ((observerLocation.height || 0) / 1000).toFixed(3) + "'",
+        START_TIME: "'" + start + "'",
+        STOP_TIME: "'" + stopDate.toISOString().slice(0, 10) + "'",
+        STEP_SIZE: "'1 d'",
+        QUANTITIES: "'1,20'",
+        ANG_FORMAT: "'DEG'",
+        CSV_FORMAT: "'YES'"
+      });
+      const response = await fetch("https://ssd.jpl.nasa.gov/api/horizons.api?" + params.toString(), { cache: "no-store" });
+      if (!response.ok) throw new Error("Horizons returned HTTP " + response.status);
+      const payload = await response.json();
+      if (payload.error) throw new Error(payload.error);
+      return parseHorizonsRaDec(payload.result || "");
+    }
+
+    async function refreshJplSkyObjects() {
+      if (!observer || jplSkyFetchActive) return;
+      const observerKey = observer.latitude.toFixed(4) + "," + observer.longitude.toFixed(4);
+      if (jplSkyObserverKey && observerKey !== jplSkyObserverKey) jplSkyRecords.clear();
+      jplSkyObserverKey = observerKey;
+      jplSkyFetchActive = true;
+      const location = { latitude: observer.latitude, longitude: observer.longitude, height: observer.height };
+      for (const body of horizonBodies) {
+        try {
+          const position = await fetchHorizonsPosition(body, location, new Date());
+          jplSkyRecords.set(body.name, { ...body, ...position, elementsRefreshedAt: new Date() });
+          jplSkyErrors.delete(body.name);
+          if (observer) updatePositions();
+        } catch (error) {
+          jplSkyErrors.set(body.name, error);
+          console.warn("Could not load JPL Horizons position for " + body.name + ":", error);
+          renderCameraTargetList();
+        }
+      }
+      jplSkyFetchActive = false;
+      updateJplSkyStatus();
     }
 
     async function refreshSatelliteElements() {
