@@ -316,6 +316,7 @@
     let satelliteFetchActive = false;
     const jplSkyRecords = new Map();
     const jplSkyErrors = new Map();
+    let constellationSkyPositions = [];
     let jplSkyFetchActive = false;
     let jplSkyObserverKey = "";
     const trackedSpacecraft = [
@@ -421,6 +422,10 @@
             const later = horizonFromJ2000(shower.ra, shower.dec, future);
             cameraPositions.push({ ...shower, azimuth: current.azimuth, altitude: current.altitude, nextAzimuth: later.azimuth, nextAltitude: later.altitude, active: isShowerActive(shower, now) });
           }
+          constellationSkyPositions = constellations.map(constellation => ({
+            ...constellation,
+            points: constellation.stars.map(([ra, dec]) => horizonFromJ2000(ra, dec, now))
+          }));
           for (const constellation of constellations) {
             const center = constellationCenter(constellation);
             const current = horizonFromJ2000(center.ra, center.dec, now);
@@ -652,8 +657,7 @@
       if (Number.isFinite(target.distanceLightYears)) distance = " Distance: " + target.distanceLightYears.toLocaleString() + " light-years.";
       else if (Number.isFinite(target.distance)) distance = " Sun distance: " + target.distance.toFixed(3) + " AU.";
       else if (target.category === "satellite") distance = " Current altitude " + target.altitudeKm.toFixed(1) + " km; range from you " + target.rangeKm.toFixed(1) + " km; speed " + Math.round(target.speedKmh).toLocaleString() + " km/h. Ground position " + target.latitude.toFixed(2) + "°, " + target.longitude.toFixed(2) + "°. Orbit data refreshed " + target.elementsRefreshedAt.toLocaleTimeString([], { timeZone: "UTC", hour: "2-digit", minute: "2-digit", second: "2-digit", timeZoneName: "short" }) + ".";
-      else if (target.category === "voyager") distance = " Live NASA/JPL Horizons ephemeris. Distance from Earth: " + target.rangeKm.toLocaleString(undefined, { maximumFractionDigits: 0 }) + " km.";
-      else if (target.category === "comet") distance = " Live NASA/JPL Horizons ephemeris. Distance from Earth: " + target.rangeKm.toLocaleString(undefined, { maximumFractionDigits: 0 }) + " km.";
+      else if (target.category === "voyager" || target.category === "comet") distance = " Live NASA/JPL Horizons topocentric ephemeris." + (Number.isFinite(target.rangeKm) ? " Distance from you: " + target.rangeKm.toLocaleString(undefined, { maximumFractionDigits: 0 }) + " km." : "");
       else if (target.category === "meteor-shower") distance = " Annual activity: " + target.activeStart[0] + "/" + target.activeStart[1] + "–" + target.activeEnd[0] + "/" + target.activeEnd[1] + "; usual peak " + target.peak + ". " + (target.active ? "Currently within the approximate activity window." : "Outside the approximate activity window.");
       document.getElementById("cameraSelectionInfo").textContent = info + structure + distance;
       document.getElementById("cameraSelectionMotion").textContent = describeApparentMotion(target);
@@ -851,9 +855,8 @@
 
     function drawConstellationLines() {
       cameraCtx.save();
-      for (const constellation of constellations) {
-        const points = constellation.stars.map(([ra, dec]) => {
-          const horizontal = horizonFromJ2000(ra, dec, new Date());
+      for (const constellation of constellationSkyPositions) {
+        const points = constellation.points.map(horizontal => {
           if (horizontal.altitude < 0) return null;
           const projected = projectCameraPosition(horizontal.azimuth, horizontal.altitude);
           if (!projected || projected.x < 0 || projected.x > window.innerWidth || projected.y < 0 || projected.y > window.innerHeight) return null;
@@ -1283,8 +1286,6 @@
     }
 
     async function fetchHorizonsPosition(body, observerLocation, date) {
-      const start = date.toISOString().slice(0, 10);
-      const stopDate = new Date(date.getTime() + 24 * 60 * 60 * 1000);
       const params = new URLSearchParams({
         format: "json",
         COMMAND: "'" + body.command + "'",
@@ -1294,11 +1295,12 @@
         CENTER: "'coord@399'",
         COORD_TYPE: "'GEODETIC'",
         SITE_COORD: "'" + observerLocation.longitude.toFixed(6) + "," + observerLocation.latitude.toFixed(6) + "," + ((observerLocation.height || 0) / 1000).toFixed(3) + "'",
-        START_TIME: "'" + start + "'",
-        STOP_TIME: "'" + stopDate.toISOString().slice(0, 10) + "'",
-        STEP_SIZE: "'1 d'",
+        TLIST: "'" + date.toISOString().slice(0, 19).replace("T", " ") + "'",
+        TLIST_TYPE: "'CAL'",
+        TIME_TYPE: "'UT'",
         QUANTITIES: "'1,20'",
         ANG_FORMAT: "'DEG'",
+        OUT_UNITS: "'KM-S'",
         CSV_FORMAT: "'YES'"
       });
       const response = await fetch("https://ssd.jpl.nasa.gov/api/horizons.api?" + params.toString(), { cache: "no-store" });
