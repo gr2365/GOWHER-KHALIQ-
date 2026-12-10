@@ -124,6 +124,18 @@
     .camera-target-list { display: flex; justify-content: center; flex-wrap: wrap; gap: 5px; max-height: 82px; overflow-y: auto; margin-top: 8px; }
     .camera-target { padding: 5px 9px; border: 1px solid #94a3b877; border-radius: 999px; color: #e2e8f0; background: #0f172add; font: 700 12px system-ui; cursor: pointer; }
     .camera-target[aria-pressed="true"] { border-color: #67e8f9; color: #67e8f9; background: #164e6388; }
+    .sky-tools { display: grid; grid-template-columns: minmax(0,1fr) minmax(130px,.7fr); gap: 7px; margin-top: 9px; text-align: left; }
+    .sky-tools label { display: grid; gap: 3px; color: #cbd5e1; font-size: 11px; font-weight: 800; }
+    .sky-tools input[type="search"], .sky-tools select { width: 100%; min-height: 36px; padding: 7px 9px; border: 1px solid #64748b; border-radius: 9px; color: #f8fafc; background: #0f172a; font: 13px system-ui; }
+    .sky-tool-row { display: flex; grid-column: 1 / -1; align-items: center; gap: 9px; }
+    .sky-tool-row label { flex: 1; grid-template-columns: 1fr auto; align-items: center; }
+    .sky-tool-row input[type="range"] { grid-column: 1 / -1; width: 100%; accent-color: #67e8f9; }
+    .sky-tool-row output { color: #67e8f9; }
+    .sky-tool-button { min-height: 36px; padding: 7px 10px; border: 1px solid #94a3b877; border-radius: 9px; color: #e2e8f0; background: #0f172a; font: 800 12px system-ui; cursor: pointer; }
+    .sky-tool-button[aria-pressed="true"] { border-color: #fb7185; color: #fecdd3; background: #4c0519; }
+    .sky-conditions { grid-column: 1 / -1; padding: 7px 9px; border: 1px solid #38bdf855; border-radius: 9px; color: #dbeafe; background: #0c1a31; font-size: 11px; text-align: left; }
+    .camera-view.night-mode video { filter: sepia(.9) saturate(1.8) hue-rotate(300deg) brightness(.48); }
+    .camera-view.night-mode { background: #18040a; }
     .spacecraft-hud { position: absolute; left: 12px; bottom: max(76px,calc(env(safe-area-inset-bottom) + 72px)); z-index: 3; display: grid; gap: 7px; width: min(230px,calc(100% - 88px)); pointer-events: auto; }
     .spacecraft-hud[hidden] { display: none; }
     .spacecraft-hud button { padding: 9px 11px; border: 1px solid #67e8f988; border-radius: 12px; color: #f8fafc; background: #020617eF; box-shadow: 0 4px 18px #0009; text-align: left; font: 700 12px/1.35 system-ui; cursor: pointer; }
@@ -243,7 +255,7 @@
     <div id="spacecraftHud" class="spacecraft-hud" aria-label="Live spacecraft sky directions"></div>
     <div id="belowHorizonHud" class="below-horizon-hud" aria-label="Celestial targets below the horizon" hidden><span class="below-horizon-title">Below horizon · direction only</span><div id="belowHorizonItems" class="below-horizon-items"></div></div>
     <button id="cameraGuideToggle" class="camera-guide-toggle" type="button" aria-expanded="false" aria-controls="cameraGuide">✦ Sky guide</button>
-    <div id="cameraGuide" class="camera-guide" hidden><strong>Planets, constellations &amp; deep-sky objects</strong><br><span id="cameraStatus">Point your phone slowly across the sky.</span><span id="cameraSatelliteStatus" class="camera-note" role="status">Loading live ISS and Hubble orbital data…</span><span id="jplSkyStatus" class="camera-note" role="status">JPL comet and Voyager positions load after location access.</span><div id="cameraTargetList" class="camera-target-list" aria-label="Select a planet, constellation, meteor shower, star, galaxy, comet, or spacecraft"></div><div id="cameraSelection" class="camera-selection" aria-live="polite" hidden><strong id="cameraSelectionTitle"></strong><p id="cameraSelectionPosition"></p><p id="cameraSelectionInfo"></p><p id="cameraSelectionMotion"></p></div><span class="camera-moon" id="cameraMoonInfo">Moon location appears after camera and location access.</span><span class="camera-note">Voyager and comet positions use NASA/JPL Horizons; satellites use CelesTrak. Meteor-shower markers show approximate radiant directions (meteors, not asteroids). Constellation lines and neutron-star positions are catalog guides. Tap a target for details.</span></div>
+    <div id="cameraGuide" class="camera-guide" hidden><strong>Free sky-view tools</strong><br><span id="cameraStatus">Point your phone slowly across the sky.</span><span id="cameraSatelliteStatus" class="camera-note" role="status">Loading live ISS and Hubble orbital data…</span><span id="jplSkyStatus" class="camera-note" role="status">JPL comet and Voyager positions load after location access.</span><div class="sky-tools" aria-label="Sky-view settings"><label for="cameraTargetSearch">Find an object<input id="cameraTargetSearch" type="search" placeholder="Search planets, stars, spacecraft…" autocomplete="off"></label><label for="cameraCategoryFilter">Show category<select id="cameraCategoryFilter"><option value="all">All targets</option><option value="planet">Planets</option><option value="moon">Moon</option><option value="satellite">ISS &amp; Hubble</option><option value="voyager">Voyager 1</option><option value="comet">Comets</option><option value="constellation">Constellations</option><option value="meteor-shower">Meteor showers</option><option value="star">Stars &amp; pulsars</option><option value="galaxy">Galaxies</option></select></label><div class="sky-tool-row"><label for="cameraFov">Camera field of view <output id="cameraFovValue" for="cameraFov">70°</output><input id="cameraFov" type="range" min="35" max="110" step="1" value="70"></label><button id="nightModeToggle" class="sky-tool-button" type="button" aria-pressed="false">🌙 Night mode</button></div><div id="skyConditions" class="sky-conditions" role="status">Sky darkness and Moon phase appear after location access.</div></div><div id="cameraTargetList" class="camera-target-list" aria-label="Select a planet, constellation, meteor shower, star, galaxy, comet, or spacecraft"></div><div id="cameraSelection" class="camera-selection" aria-live="polite" hidden><strong id="cameraSelectionTitle"></strong><p id="cameraSelectionPosition"></p><p id="cameraSelectionInfo"></p><p id="cameraSelectionMotion"></p></div><span class="camera-moon" id="cameraMoonInfo">Moon location appears after camera and location access.</span><span class="camera-note">Voyager and comet positions use NASA/JPL Horizons; satellites use CelesTrak. Meteor-shower markers show approximate radiant directions (meteors, not asteroids). Constellation lines and neutron-star positions are catalog guides. Night mode tones the camera preview; the overlay remains visible. Position data and settings are free.</span></div>
     <button id="closeCamera" class="camera-close" type="button">Close camera</button>
   </section>
   <footer>Planet positions use Astronomy Engine; spacecraft and comet ephemerides use NASA/JPL Horizons and CelesTrak. Fixed-star, pulsar, meteor-radiant, and constellation positions are catalog guides. This educational overlay is not optical detection or navigation.</footer>
@@ -311,6 +323,7 @@
     let cameraOrientation = null;
     let cameraHitTargets = [];
     let selectedCameraTarget = "";
+    let cameraFieldOfView = 70;
     const satelliteRecords = new Map();
     const satelliteErrors = new Map();
     let satelliteFetchActive = false;
@@ -348,6 +361,7 @@
 
       try {
         const now = new Date();
+        if (observer) updateSkyConditions(now);
         positions = planets.map(planet => {
           const vector = Astronomy.HelioVector(Astronomy.Body[planet.body], now);
           const eclipticY = vector.y * Math.cos(obliquity) + vector.z * Math.sin(obliquity);
@@ -542,6 +556,8 @@
     function renderCameraTargetList() {
       const list = document.getElementById("cameraTargetList");
       list.replaceChildren();
+      const searchTerm = document.getElementById("cameraTargetSearch").value.trim().toLocaleLowerCase();
+      const categoryFilter = document.getElementById("cameraCategoryFilter").value;
       const satelliteStatus = document.getElementById("cameraSatelliteStatus");
       if (satelliteStatus) {
         const states = trackedSpacecraft.map(item => {
@@ -560,7 +576,14 @@
       updateJplSkyStatus();
       const categoryOrder = { planet: 0, moon: 1, satellite: 2, voyager: 3, comet: 4, constellation: 5, "meteor-shower": 6, "neutron-star": 7, star: 8, galaxy: 9 };
       cameraPositions.sort((a, b) => (categoryOrder[a.category] ?? 10) - (categoryOrder[b.category] ?? 10) || a.name.localeCompare(b.name));
-      cameraPositions.forEach(target => {
+      const matchingTargets = cameraPositions.filter(target => {
+        const categoryMatches = categoryFilter === "all" ||
+          (categoryFilter === "planet" ? Boolean(target.body) && target.name !== "Moon" : false) ||
+          (categoryFilter === "star" ? target.category === "star" || target.category === "neutron-star" : target.category === categoryFilter);
+        const searchable = [target.name, target.shortName, target.fullName, target.category, target.info].filter(Boolean).join(" ").toLocaleLowerCase();
+        return categoryMatches && (!searchTerm || searchable.includes(searchTerm));
+      });
+      matchingTargets.forEach(target => {
         const button = document.createElement("button");
         button.type = "button";
         button.className = "camera-target";
@@ -572,6 +595,12 @@
         button.addEventListener("click", () => selectCameraTarget(target.name));
         list.appendChild(button);
       });
+      if (!matchingTargets.length) {
+        const empty = document.createElement("span");
+        empty.className = "camera-note";
+        empty.textContent = cameraPositions.length ? "No targets match this search and category." : "Sky targets are loading; allow location access to calculate directions.";
+        list.appendChild(empty);
+      }
     }
 
     function selectCameraTarget(name) {
@@ -686,15 +715,29 @@
       if (!cameraOrientation) return null;
       const width = window.innerWidth;
       const height = window.innerHeight;
-      const focalLength = width / (2 * Math.tan(35 * Math.PI / 180));
+      const focalLength = width / (2 * Math.tan(cameraFieldOfView * Math.PI / 360));
       const wrapAngle = value => ((value + 540) % 360) - 180;
       const horizontalOffset = wrapAngle(azimuth - cameraOrientation.heading);
       const verticalOffset = altitude - cameraOrientation.altitude;
-      if (Math.abs(horizontalOffset) > 65 || Math.abs(verticalOffset) > 55) return null;
-      return {
+      if (Math.abs(horizontalOffset) > cameraFieldOfView / 2 || Math.abs(verticalOffset) > 80) return null;
+      const projected = {
         x: width / 2 + Math.tan(horizontalOffset * Math.PI / 180) * focalLength,
         y: height / 2 - Math.tan(verticalOffset * Math.PI / 180) * focalLength
       };
+      return projected.x >= 0 && projected.x <= width && projected.y >= 0 && projected.y <= height ? projected : null;
+    }
+
+    function updateSkyConditions(date) {
+      const output = document.getElementById("skyConditions");
+      if (!observer || !window.Astronomy || typeof Astronomy.MoonPhase !== "function") return;
+      const sun = Astronomy.Equator(Astronomy.Body.Sun, date, observer, true, true);
+      const sunAltitude = Astronomy.Horizon(date, observer, sun.ra, sun.dec, "normal").altitude;
+      const phaseAngle = Astronomy.MoonPhase(date);
+      const illumination = Astronomy.Illumination(Astronomy.Body.Moon, date).phase_fraction;
+      const phaseNames = ["New Moon", "Waxing crescent", "First quarter", "Waxing gibbous", "Full Moon", "Waning gibbous", "Last quarter", "Waning crescent"];
+      const phaseName = phaseNames[Math.round(phaseAngle / 45) % phaseNames.length];
+      const darkness = sunAltitude <= -18 ? "Astronomical dark" : sunAltitude <= -12 ? "Nautical twilight" : sunAltitude <= -6 ? "Civil twilight" : sunAltitude < 0 ? "Sunset / sunrise twilight" : "Daylight";
+      output.textContent = darkness + " · Sun altitude " + sunAltitude.toFixed(1) + "° · " + phaseName + " · Moon illumination " + Math.round(illumination * 100) + "%";
     }
 
     function updateMoonReadout() {
@@ -1150,6 +1193,20 @@
 
     document.getElementById("cameraGuideToggle").addEventListener("click", () => {
       setCameraGuideOpen(document.getElementById("cameraGuide").hidden);
+    });
+    document.getElementById("cameraTargetSearch").addEventListener("input", renderCameraTargetList);
+    document.getElementById("cameraCategoryFilter").addEventListener("change", renderCameraTargetList);
+    document.getElementById("cameraFov").addEventListener("input", event => {
+      cameraFieldOfView = Number(event.currentTarget.value);
+      document.getElementById("cameraFovValue").value = cameraFieldOfView + "°";
+      document.getElementById("cameraFovValue").textContent = cameraFieldOfView + "°";
+      drawCameraOverlay();
+    });
+    document.getElementById("nightModeToggle").addEventListener("click", event => {
+      const enabled = event.currentTarget.getAttribute("aria-pressed") !== "true";
+      event.currentTarget.setAttribute("aria-pressed", String(enabled));
+      document.getElementById("cameraView").classList.toggle("night-mode", enabled);
+      event.currentTarget.textContent = enabled ? "☀️ Night mode on" : "🌙 Night mode";
     });
 
     async function openCameraSkyView() {
