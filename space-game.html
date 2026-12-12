@@ -30,6 +30,11 @@
     .hidden { display: none; }
     @media (max-width: 420px) { .controls { gap: 5px; padding: 7px; } .controls button { min-width: 46px; padding: 0 7px; font-size: 12px; } .controls select { min-width: 92px; font-size: 12px; } }
   </style>
+  <meta name="theme-color" content="#172554">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/app-icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/app-icon-192.png">
+  <link rel="stylesheet" href="/app.css">
 </head>
 <body>
   <canvas id="game"></canvas>
@@ -378,5 +383,6 @@
     }
     requestAnimationFrame(loop);
   </script>
+  <script defer src="/app.js"></script>
 </body>
 </html>

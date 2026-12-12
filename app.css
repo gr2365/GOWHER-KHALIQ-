@@ -1,0 +1,102 @@
+.app-dock {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 9999;
+  color: #e2e8f0;
+  font: 15px/1.45 system-ui, sans-serif;
+}
+
+.app-dock summary {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 18px;
+  border: 1px solid #93c5fd88;
+  border-radius: 999px;
+  color: white;
+  background: #111827;
+  box-shadow: 0 8px 26px #02061755;
+  cursor: pointer;
+  font-weight: 750;
+  list-style: none;
+  touch-action: manipulation;
+}
+
+.app-dock summary::-webkit-details-marker { display: none; }
+.app-dock summary:focus-visible,
+.app-panel button:focus-visible,
+.app-panel a:focus-visible {
+  outline: 3px solid #67e8f9;
+  outline-offset: 3px;
+}
+
+.app-panel {
+  position: absolute;
+  right: 0;
+  bottom: 60px;
+  width: min(360px, calc(100vw - 32px));
+  max-height: min(72vh, 560px);
+  overflow: auto;
+  padding: 18px;
+  border: 1px solid #64748b;
+  border-radius: 20px;
+  color: #e2e8f0;
+  background: #0f172af5;
+  box-shadow: 0 18px 50px #02061788;
+  backdrop-filter: blur(14px);
+}
+
+.app-panel h2,
+.app-panel h3 { margin: 0 0 12px; color: #fef08a; }
+.app-panel h2 { font-size: 1.15rem; }
+.app-panel h3 { margin-top: 18px; font-size: 1rem; }
+.app-panel p { margin: 12px 0 0; color: #cbd5e1; }
+.app-panel button {
+  width: 100%;
+  min-height: 44px;
+  margin: 5px 0;
+  padding: 10px 12px;
+  border: 1px solid #64748b;
+  border-radius: 12px;
+  color: #f8fafc;
+  background: #1e293b;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+  touch-action: manipulation;
+}
+.app-panel button:hover { background: #312e81; }
+.app-panel ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.app-panel li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px;
+  border: 1px solid #475569;
+  border-radius: 12px;
+}
+.app-panel li a { flex: 1; color: #bae6fd; overflow-wrap: anywhere; }
+.app-panel li button { width: auto; min-height: 36px; margin: 0; padding: 6px 10px; }
+.app-panel [hidden] { display: none !important; }
+
+body[data-app-theme="dark"] {
+  color-scheme: dark;
+  color: #e5e7eb !important;
+  background-color: #0b1220 !important;
+}
+body[data-app-theme="dark"] :is(main, section, article, aside, .card, .tile, .sheet, .selling-card, .login-card, .signup-card, .notice, .callout, input, select, textarea, table, th, td) {
+  color: #e5e7eb !important;
+  background-color: #111827 !important;
+}
+body[data-app-theme="dark"] :is(input, select, textarea) { border-color: #475569 !important; }
+body[data-app-theme="dark"] :is(input, select, textarea)::placeholder { color: #94a3b8; }
+body[data-app-theme="dark"] :is(th, td) { border-color: #475569 !important; }
+body[data-app-theme="dark"] :is(header, nav, footer) { color: #e2e8f0; }
+
+@media (max-width: 600px) {
+  .app-dock { right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); }
+  .app-panel { right: 0; }
+}
