@@ -24,6 +24,17 @@
     button,.button { display: inline-block; margin-top: 14px; padding: 11px 16px; border: 0; border-radius: 999px; color: #07111f; background: linear-gradient(135deg,#67e8f9,#c4b5fd); font: 800 15px system-ui; text-decoration: none; cursor: pointer; }
     button:disabled { opacity: .6; cursor: wait; }
     .hidden { display: none !important; }
+    .order-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+    .order-summary { display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; margin: 14px 0; padding: 16px; border: 1px solid #475569; border-radius: 14px; background: #111827; }
+    .order-summary strong { color: #fef08a; }
+    .order-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+    .order-actions .button,.order-actions button { margin-top: 0; }
+    .secondary-button { border: 1px solid #64748b; color: #e2e8f0; background: #1e293b; }
+    #paymentDetails { white-space: normal; }
+    .upi-address { font-weight: 900; color: #67e8f9; word-break: break-all; }
+    .order-status { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; }
+    .order-status strong { color: #bbf7d0; }
+    @media (max-width: 560px) { .order-grid { grid-template-columns: 1fr; } .order-summary { grid-template-columns: 1fr; } .order-status { grid-template-columns: 1fr; } }
     #proContent section { margin: 18px 0; padding: 18px; border: 1px solid #475569; border-radius: 14px; background: #0b1325; }
     #proContent h2 { font-size: 1.25rem; }
     #proContent p { white-space: pre-wrap; }
@@ -41,17 +52,34 @@
     <section id="loadingPanel" class="panel"><p id="status" class="state info" role="status">Checking sign-in and Pro access…</p></section>
     <section id="signedOutPanel" class="panel hidden"><h2>Sign in to continue</h2><p class="muted">A free account is required to request Universe Pro access.</p><a class="button" href="/login.html?redirect=%2Funiverse-pro.html">Sign in</a> <a class="button" href="/signup.html?redirect=%2Funiverse-pro.html">Create account</a></section>
     <section id="requestPanel" class="panel hidden">
-      <h2>Request Universe Pro access</h2>
+      <h2>Place Universe Pro order</h2>
+      <div id="orderSummary" class="order-summary" aria-label="Order summary"></div>
       <div id="paymentDetails" class="state info">UPI payment details are being configured. Please check back later.</div>
-      <p class="muted">After paying the displayed amount by UPI, enter the transaction reference below. Access is granted only after the site owner verifies the payment. Do not enter your UPI PIN or password here.</p>
+      <div class="order-actions">
+        <a id="payWithUpi" class="button hidden" href="#" role="button">Pay with UPI app</a>
+        <button id="copyUpi" class="secondary-button hidden" type="button">Copy UPI ID</button>
+      </div>
+      <p class="muted">Pay in UPI, then enter the transaction reference and payer details below. Access is granted only after the site owner verifies the payment. Never share a UPI PIN or password.</p>
       <form id="requestForm">
-        <label for="paymentReference">UPI transaction reference</label>
-        <input id="paymentReference" name="paymentReference" minlength="5" maxlength="120" autocomplete="off" required>
-        <button id="submitRequest" type="submit">Submit for manual review</button>
+        <div class="order-grid">
+          <div>
+            <label for="payerName">Payer name</label>
+            <input id="payerName" name="payerName" minlength="2" maxlength="80" autocomplete="name" required>
+          </div>
+          <div>
+            <label for="paymentReference">UPI transaction reference / UTR</label>
+            <input id="paymentReference" name="paymentReference" minlength="5" maxlength="120" autocomplete="off" required>
+          </div>
+        </div>
+        <button id="submitRequest" type="submit">Place order for review</button>
       </form>
       <p id="requestStatus" class="state hidden" role="status"></p>
     </section>
-    <section id="pendingPanel" class="panel hidden"><h2>Request received</h2><p class="state success">Your UPI reference is awaiting manual verification. Pro content will appear here after your access is approved.</p></section>
+    <section id="pendingPanel" class="panel hidden">
+      <h2>Order placed</h2>
+      <p class="state success">Your order is awaiting manual payment verification.</p>
+      <div id="pendingOrder" class="order-status state success"></div>
+    </section>
     <section id="contentPanel" class="panel hidden"><h2 id="contentTitle">Universe Pro</h2><p id="contentIntro" class="muted"></p><div id="proContent"></div></section>
     <section id="setupPanel" class="panel hidden"><h2>Pro access setup is incomplete</h2><p class="state error">The secure Pro database is not configured yet. The site owner must enable Firestore, publish the rules in <code>firestore.rules</code>, and add the Pro payment and content documents. No payment or approval was recorded.</p></section>
     <section class="panel"><p class="muted">Need help? <a href="/" style="color:#67e8f9">Return to the homepage</a>.</p></section>
@@ -73,6 +101,52 @@
     firebase.initializeApp(firebaseConfig);
     const auth = firebase.auth();
     const db = firebase.firestore();
+    let currentOrderId = "";
+    let currentPaymentAmount = 0;
+    let currentUpiId = "";
+    let currentPlanName = "Universe Pro";
+
+    function makeOrderId() {
+      const timestamp = Date.now().toString(36).toUpperCase();
+      const random = Math.random().toString(36).slice(2, 6).toUpperCase();
+      return "GK-" + timestamp + "-" + random;
+    }
+
+    function renderOrderSummary() {
+      const summary = document.getElementById("orderSummary");
+      summary.replaceChildren();
+      const items = [
+        ["Plan", currentPlanName],
+        ["Amount", currentPaymentAmount > 0 ? "₹" + currentPaymentAmount.toLocaleString("en-IN") : "To be confirmed"],
+        ["Order ID", currentOrderId],
+        ["Payment", "UPI · Manual review"]
+      ];
+      items.forEach(([label, value]) => {
+        const labelElement = document.createElement("span");
+        labelElement.textContent = label;
+        const valueElement = document.createElement("strong");
+        valueElement.textContent = value;
+        summary.append(labelElement, valueElement);
+      });
+    }
+
+    function renderPendingOrder(requestData) {
+      const box = document.getElementById("pendingOrder");
+      box.replaceChildren();
+      const items = [
+        ["Order ID", requestData.orderId || currentOrderId],
+        ["Plan", requestData.planName || currentPlanName],
+        ["Amount", Number(requestData.amountInr) > 0 ? "₹" + Number(requestData.amountInr).toLocaleString("en-IN") : "Not confirmed"],
+        ["UPI reference", requestData.paymentReference || "Not available"]
+      ];
+      items.forEach(([label, value]) => {
+        const labelElement = document.createElement("span");
+        labelElement.textContent = label;
+        const valueElement = document.createElement("strong");
+        valueElement.textContent = value;
+        box.append(labelElement, valueElement);
+      });
+    }
     const panels = ["loadingPanel", "signedOutPanel", "requestPanel", "pendingPanel", "contentPanel", "setupPanel"];
     function showPanel(id) {
       panels.forEach(panelId => document.getElementById(panelId).classList.toggle("hidden", panelId !== id));
@@ -120,6 +194,7 @@
         }
         const request = await db.collection("proRequests").doc(user.uid).get();
         if (request.exists) {
+          renderPendingOrder(request.data());
           showPanel("pendingPanel");
           return;
         }
@@ -128,13 +203,37 @@
           const details = config.data();
           const box = document.getElementById("paymentDetails");
           const amount = Number(details.amountInr);
+          currentPaymentAmount = Number.isFinite(amount) && amount > 0 ? amount : 0;
+          currentUpiId = typeof details.upiId === "string" ? details.upiId.trim() : "";
+          currentPlanName = typeof details.planName === "string" && details.planName.trim() ? details.planName.trim() : "Universe Pro";
+          currentOrderId = makeOrderId();
+          renderOrderSummary();
           const lines = [];
-          if (Number.isFinite(amount) && amount > 0) lines.push("Price: ₹" + amount.toLocaleString("en-IN"));
-          if (typeof details.upiId === "string" && details.upiId.trim()) lines.push("UPI ID: " + details.upiId.trim());
+          if (currentPaymentAmount > 0) lines.push("Amount: ₹" + currentPaymentAmount.toLocaleString("en-IN"));
+          if (currentUpiId) lines.push("UPI ID: " + currentUpiId);
           if (typeof details.instructions === "string" && details.instructions.trim()) lines.push(details.instructions.trim());
-          box.textContent = lines.length ? lines.join("\n") : "UPI payment details are not fully configured. Please check back later.";
-          box.className = "state " + (lines.length >= 2 ? "info" : "error");
-          document.getElementById("requestForm").classList.toggle("hidden", lines.length < 2);
+          if (currentUpiId && currentPaymentAmount > 0) {
+            box.innerHTML = '<span>Pay <strong>₹' + currentPaymentAmount.toLocaleString("en-IN") + '</strong> to</span><br><span class="upi-address">' + currentUpiId.replace(/[&<>"']/g, character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[character])) + '</span>';
+            if (typeof details.instructions === "string" && details.instructions.trim()) {
+              box.insertAdjacentHTML("beforeend", "<br>" + details.instructions.trim().replace(/[&<>"']/g, character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[character])));
+            }
+            box.className = "state info";
+            const upiLink = document.getElementById("payWithUpi");
+            const params = new URLSearchParams({
+              pa: currentUpiId,
+              pn: "Gowher Khaliq",
+              am: String(currentPaymentAmount),
+              cu: "INR",
+              tn: currentOrderId
+            });
+            upiLink.href = "upi://pay?" + params.toString();
+            upiLink.classList.remove("hidden");
+            document.getElementById("copyUpi").classList.remove("hidden");
+          } else {
+            box.textContent = "UPI payment details are not fully configured. Please check back later.";
+            box.className = "state error";
+          }
+          document.getElementById("requestForm").classList.toggle("hidden", !(currentUpiId && currentPaymentAmount > 0));
         }
         showPanel("requestPanel");
       } catch (error) {
@@ -162,8 +261,20 @@
         await db.collection("proRequests").doc(user.uid).set({
           uid: user.uid,
           email: user.email || "",
+          orderId: currentOrderId,
+          planName: currentPlanName,
+          payerName: document.getElementById("payerName").value.trim(),
+          amountInr: currentPaymentAmount,
+          upiId: currentUpiId,
           paymentReference: document.getElementById("paymentReference").value.trim(),
+          status: "pending",
           createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        renderPendingOrder({
+          orderId: currentOrderId,
+          planName: currentPlanName,
+          amountInr: currentPaymentAmount,
+          paymentReference: document.getElementById("paymentReference").value.trim()
         });
         showPanel("pendingPanel");
       } catch (error) {
@@ -174,6 +285,18 @@
       } finally {
         button.disabled = false;
       }
+    });
+    document.getElementById("copyUpi").addEventListener("click", async () => {
+      const message = document.getElementById("requestStatus");
+      try {
+        await navigator.clipboard.writeText(currentUpiId);
+        message.textContent = "UPI ID copied.";
+        message.className = "state success";
+      } catch {
+        message.textContent = "Could not copy automatically. Select the UPI ID above.";
+        message.className = "state error";
+      }
+      message.classList.remove("hidden");
     });
   </script>
   <script defer src="/app.js"></script>
