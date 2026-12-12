@@ -46,6 +46,11 @@
     footer { padding: 20px; color: #94a3b8; text-align: center; }
     @media(max-width:520px) { .panel { padding: 15px; } .camera-frame { min-height: 200px; } }
   </style>
+  <meta name="theme-color" content="#172554">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/app-icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/app-icon-192.png">
+  <link rel="stylesheet" href="/app.css">
 </head>
 <body>
   <header><h1>Camera Rock Identifier</h1><p>Frame a sample, capture its texture, then choose the clues you can see to compare sedimentary, igneous and metamorphic possibilities.</p></header>
@@ -261,5 +266,6 @@
     });
     window.addEventListener("pagehide", stopCamera);
   </script>
+  <script defer src="/app.js"></script>
 </body>
 </html>

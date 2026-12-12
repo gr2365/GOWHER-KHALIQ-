@@ -11,6 +11,11 @@
 .bottom-bar{position:fixed;left:50%;bottom:14px;z-index:6;display:flex;gap:10px;transform:translateX(-50%);padding:8px;border:1px solid #93c5fd55;border-radius:999px;background:#0f172acc;backdrop-filter:blur(8px)}
 .bottom-bar a,.bottom-bar button{min-height:44px;padding:10px 16px;border:1px solid #64748b;border-radius:999px;color:white;background:#1e293b;text-decoration:none;font:700 15px system-ui;cursor:pointer}.bottom-bar button:hover,.bottom-bar a:hover{background:#312e81}
 .top-home{position:fixed;left:18px;top:16px;z-index:7;color:white;text-decoration:none;border:1px solid #64748b;border-radius:999px;padding:10px 15px;background:#0f172acc}</style>
+  <meta name="theme-color" content="#172554">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/app-icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/app-icon-192.png">
+  <link rel="stylesheet" href="/app.css">
 </head>
 <body>
 <canvas id="sky"></canvas>
@@ -44,5 +49,6 @@ function toast(message){const el=document.getElementById('toast');el.textContent
 function showPlanet(p){document.getElementById('planetName').textContent=p.name;document.getElementById('planetText').textContent=p.info;document.getElementById('info').style.display='block'}
 function draw(time){const t=(time-(paused?start+0:start))/1000;ctx.clearRect(0,0,w,h);ctx.fillStyle='#020617';ctx.fillRect(0,0,w,h);for(const s of stars){ctx.globalAlpha=.25+(.45*Math.abs(Math.sin(t+s.a*6)));ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fill()}ctx.globalAlpha=1;const cx=w/2,cy=h/2;for(const p of planets){ctx.strokeStyle='#94a3b82a';ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(cx,cy,Math.min(p.distance,w*.29),Math.min(p.distance,h*.34),0,0,Math.PI*2);ctx.stroke()}const sun=ctx.createRadialGradient(cx,cy,4,cx,cy,38);sun.addColorStop(0,'#fff7ae');sun.addColorStop(.25,'#fde047');sun.addColorStop(.7,'#fb923c');sun.addColorStop(1,'#fb923c22');ctx.fillStyle=sun;ctx.shadowBlur=38;ctx.shadowColor='#facc15';ctx.beginPath();ctx.arc(cx,cy,25,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;planets.forEach((p,i)=>{const angle=t*p.speed+i*.73;const px=cx+Math.cos(angle)*Math.min(p.distance,w*.29);const py=cy+Math.sin(angle)*Math.min(p.distance,h*.34);ctx.save();ctx.translate(px,py);if(p.name==='Saturn'){ctx.strokeStyle='#fde68a';ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(0,0,p.radius*1.7,p.radius*.65,0,0,Math.PI*2);ctx.stroke()}ctx.shadowBlur=12;ctx.shadowColor=p.color;ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(0,0,p.radius,0,Math.PI*2);ctx.fill();ctx.restore()});requestAnimationFrame(draw)}requestAnimationFrame(draw);
 </script>
+  <script defer src="/app.js"></script>
 </body>
 </html>
