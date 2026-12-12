@@ -11,6 +11,8 @@ Use the Firebase project `space-f58de`:
 3. In **Firestore Data**, create `subscriptionConfig` → document `pro` with string field `upiId`, number field `amountInr`, and string field `instructions`. Do not put a UPI PIN, password, or banking credential in Firestore.
 4. Create `proContent` → document `universe` with string fields `title` and `intro`, and an array field `sections`. Each array item is a map with string fields `heading` and `body`. Put the expanded Pro-only notes here, not in this public repository.
 
+The order page also creates a unique `GK-...` order ID and stores the selected plan name, amount, UPI ID, payer name, UPI transaction reference, and pending status in `proRequests/{uid}`. The security rules verify the basic submitted fields, but the owner must still verify every transfer independently in the UPI app or bank.
+
 ## Manually approve a UPI payment
 
 A learner signs into the site, pays the configured amount using UPI, and submits the transaction reference. Their request appears under `proRequests`, with the Firebase Auth UID as the document ID. Verify the transfer in your own UPI app/bank first. Only then, in Firestore, create `proMembers` → document with that exact UID as the ID and boolean field `active` set to `true`. To revoke access, set `active` to `false` or delete that membership document. Users cannot edit membership, requests, or Pro content under the supplied rules.
