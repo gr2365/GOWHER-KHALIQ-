@@ -1,4 +1,4 @@
-const CACHE_NAME = "gk-space-v1";
+const CACHE_NAME = "gk-space-v2";
 const PRECACHE_URLS = [
   "/",
   "/index.html",
