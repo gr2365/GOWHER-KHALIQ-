@@ -100,7 +100,8 @@
       box-shadow: 0 8px 24px #02061766;
     }
     .brand-mark svg { width: 24px; height: 24px; }
-    .welcome-copy { position: relative; z-index: 1; max-width: 390px; margin: auto 0; padding: 70px 0; }
+    .welcome-copy { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr) 190px; align-items: center; gap: 8px; max-width: 100%; margin: auto 0; padding: 56px 0; }
+    .welcome-text { position: relative; z-index: 1; }
     .eyebrow {
       display: inline-flex;
       align-items: center;
@@ -113,9 +114,20 @@
       text-transform: uppercase;
     }
     .eyebrow::before { width: 22px; height: 1px; background: #fef08a; content: ""; }
-    .welcome-copy h2 { margin: 0; color: #fff; font-size: clamp(2.2rem, 5vw, 3.6rem); letter-spacing: -.055em; line-height: 1.03; }
+    .welcome-copy h2 { margin: 0; color: #fff; font-size: clamp(2.2rem, 4vw, 2.8rem); letter-spacing: -.055em; line-height: 1.03; }
     .welcome-copy h2 span { color: #a5b4fc; }
-    .welcome-copy p { max-width: 340px; margin: 18px 0 0; color: #cbd5e1; font-size: 1rem; line-height: 1.75; }
+    .welcome-copy p { max-width: 340px; margin: 18px 0 0; color: #cbd5e1; font-size: .94rem; line-height: 1.75; }
+    .mascot-scene { position: relative; z-index: 1; width: 190px; justify-self: center; overflow: visible; filter: drop-shadow(0 18px 20px #02061766); }
+    .mascot-art { display: block; width: 100%; height: auto; overflow: visible; }
+    .mascot-float { transform-box: fill-box; transform-origin: center; animation: mascotFloat 4s ease-in-out infinite; }
+    .mascot-wave { transform-box: fill-box; transform-origin: 75% 85%; animation: mascotWave 2.8s ease-in-out infinite; }
+    .mascot-twinkle { transform-box: fill-box; transform-origin: center; animation: mascotTwinkle 2s ease-in-out infinite alternate; }
+    .mascot-twinkle.delay { animation-delay: 1s; }
+    .mascot-orbit { transform-box: fill-box; transform-origin: center; animation: mascotOrbit 12s linear infinite; }
+    @keyframes mascotFloat { 0%,100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-10px) rotate(2deg); } }
+    @keyframes mascotWave { 0%,100% { transform: rotate(0); } 15%,45% { transform: rotate(-17deg); } 30%,60% { transform: rotate(8deg); } }
+    @keyframes mascotTwinkle { from { opacity: .35; transform: scale(.7); } to { opacity: 1; transform: scale(1.12); } }
+    @keyframes mascotOrbit { to { transform: rotate(360deg); } }
     .welcome-footer { position: relative; z-index: 1; display: flex; align-items: center; gap: 9px; color: #cbd5e1; font-size: .84rem; }
     .welcome-footer svg { width: 17px; height: 17px; color: #67e8f9; }
     .form-panel { display: flex; align-items: center; justify-content: center; padding: 46px clamp(28px, 5vw, 62px); }
@@ -213,12 +225,14 @@
     @media (max-width: 760px) {
       body { padding: 20px 14px 76px; }
       .login-card { grid-template-columns: 1fr; width: min(480px, 100%); min-height: auto; }
-      .welcome-panel { min-height: 220px; padding: 24px 28px; }
-      .welcome-panel::before { top: 50%; left: auto; right: 18px; width: 180px; height: 180px; transform: translateY(-50%); }
-      .welcome-panel::after { top: 50%; left: auto; right: 0; width: 245px; height: 96px; transform: translateY(-50%) rotate(-28deg); }
-      .welcome-copy { margin: 25px 0 14px; padding: 0; }
-      .welcome-copy h2 { max-width: 270px; font-size: 2.15rem; }
+      .welcome-panel { min-height: 290px; padding: 24px 28px; }
+      .welcome-panel::before { top: 58%; left: auto; right: 18px; width: 180px; height: 180px; transform: translateY(-50%); }
+      .welcome-panel::after { top: 58%; left: auto; right: 0; width: 245px; height: 96px; transform: translateY(-50%) rotate(-28deg); }
+      .welcome-copy { grid-template-columns: minmax(0, 1fr) 140px; gap: 2px; margin: auto 0; padding: 14px 0 0; }
+      .welcome-copy h2 { max-width: 220px; font-size: 2.15rem; }
       .welcome-copy p, .welcome-footer { display: none; }
+      .mascot-scene { width: 145px; margin-right: -10px; }
+      .eyebrow { font-size: .65rem; letter-spacing: .1em; }
       .form-panel { padding: 34px 28px 32px; }
       .form-heading { margin-bottom: 25px; }
     }
@@ -229,6 +243,7 @@
     }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+      .mascot-float, .mascot-wave, .mascot-twinkle, .mascot-orbit { animation: none !important; }
     }
   </style>
   <meta name="theme-color" content="#172554">
@@ -247,9 +262,57 @@
         Gowher Khaliq
       </p>
       <div class="welcome-copy">
-        <span class="eyebrow">Your learning universe</span>
-        <h2>Explore more.<br><span>Go further.</span></h2>
-        <p>Sign in to pick up where you left off and explore your learning journey across Earth and space.</p>
+        <div class="welcome-text">
+          <span class="eyebrow">Your learning universe</span>
+          <h2>Explore more.<br><span>Go further.</span></h2>
+          <p>Sign in to pick up where you left off and explore your learning journey across Earth and space.</p>
+        </div>
+        <div class="mascot-scene" aria-hidden="true">
+          <svg class="mascot-art" viewBox="0 0 240 280" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="suit" x1="70" y1="98" x2="170" y2="238" gradientUnits="userSpaceOnUse"><stop stop-color="#fff"/><stop offset="1" stop-color="#b9d3ff"/></linearGradient>
+              <linearGradient id="visor" x1="85" y1="48" x2="158" y2="121" gradientUnits="userSpaceOnUse"><stop stop-color="#253c75"/><stop offset="1" stop-color="#10172e"/></linearGradient>
+              <linearGradient id="glass" x1="97" y1="54" x2="144" y2="107" gradientUnits="userSpaceOnUse"><stop stop-color="#67e8f9" stop-opacity=".8"/><stop offset="1" stop-color="#818cf8" stop-opacity=".15"/></linearGradient>
+            </defs>
+            <g class="mascot-orbit" opacity=".65">
+              <ellipse cx="120" cy="145" rx="101" ry="42" stroke="#a5b4fc" stroke-opacity=".65" stroke-width="1.5" transform="rotate(-25 120 145)"/>
+              <circle cx="29" cy="104" r="5" fill="#fef08a"/>
+            </g>
+            <g class="mascot-twinkle">
+              <path d="m40 53 3 8 8 3-8 3-3 8-3-8-8-3 8-3 3-8Z" fill="#fef08a"/>
+            </g>
+            <g class="mascot-twinkle delay">
+              <path d="m198 64 2.4 6.1 6.1 2.4-6.1 2.4-2.4 6.1-2.4-6.1-6.1-2.4 6.1-2.4 2.4-6.1Z" fill="#67e8f9"/>
+              <circle cx="191" cy="191" r="3" fill="#fff"/>
+            </g>
+            <g class="mascot-float">
+              <ellipse cx="119" cy="246" rx="47" ry="8" fill="#020617" fill-opacity=".28"/>
+              <path d="M78 130c-9-3-17 2-21 12l-11 27c-3 8 1 16 8 19 7 3 14-1 18-8l15-28-9-22Z" fill="url(#suit)" stroke="#8298c5" stroke-width="3"/>
+              <path d="M162 129c10-5 18-1 23 8l13 24c4 8 2 16-5 20-7 4-15 1-19-6l-16-26 4-20Z" fill="url(#suit)" stroke="#8298c5" stroke-width="3"/>
+              <g class="mascot-wave">
+                <path d="m178 145 11-25c3-7 10-10 16-7 6 3 8 10 5 17l-12 25-20-10Z" fill="url(#suit)" stroke="#8298c5" stroke-width="3"/>
+                <path d="M196 116c1-8 7-13 13-12 6 1 9 7 7 13l-2 6-18-7Z" fill="#f1f5ff" stroke="#8298c5" stroke-width="2.5"/>
+              </g>
+              <path d="M88 133c3-11 14-18 31-18s28 7 32 18l10 55c2 12-7 22-19 22h-45c-12 0-21-10-19-22l10-55Z" fill="url(#suit)" stroke="#8298c5" stroke-width="3"/>
+              <path d="M94 207h25v26c0 7-5 12-12 12h-7c-8 0-13-6-12-14l6-24Zm30 0h25l7 24c2 8-4 14-12 14h-8c-7 0-12-5-12-12v-26Z" fill="url(#suit)" stroke="#8298c5" stroke-width="3"/>
+              <path d="M91 228h28v8c0 5-4 9-9 9H93c-7 0-11-8-7-14l5-3Zm33 0h28l5 3c4 6 0 14-7 14h-17c-5 0-9-4-9-9v-8Z" fill="#596f9e" stroke="#8298c5" stroke-width="2"/>
+              <rect x="97" y="153" width="45" height="39" rx="10" fill="#dce9ff" stroke="#8298c5" stroke-width="2"/>
+              <path d="M104 163h31" stroke="#8298c5" stroke-width="2" stroke-linecap="round"/>
+              <circle cx="105" cy="176" r="3" fill="#818cf8"/>
+              <circle cx="119" cy="176" r="3" fill="#67e8f9"/>
+              <circle cx="133" cy="176" r="3" fill="#fef08a"/>
+              <circle cx="120" cy="76" r="57" fill="url(#suit)" stroke="#8298c5" stroke-width="3"/>
+              <rect x="76" y="46" width="88" height="67" rx="31" fill="url(#visor)" stroke="#7187b5" stroke-width="3"/>
+              <path d="M87 67c7-17 23-25 40-23" stroke="url(#glass)" stroke-width="7" stroke-linecap="round"/>
+              <ellipse cx="106" cy="79" rx="4" ry="6" fill="#e0f2fe"/>
+              <ellipse cx="136" cy="79" rx="4" ry="6" fill="#e0f2fe"/>
+              <path d="M108 94c7 8 17 8 24 0" stroke="#67e8f9" stroke-width="3" stroke-linecap="round"/>
+              <path d="M75 72h-8c-5 0-9 4-9 9v10c0 5 4 9 9 9h9m89-27h8c5 0 9 4 9 9v10c0 5-4 9-9 9h-9" fill="#c5d7fa" stroke="#8298c5" stroke-width="3"/>
+            </g>
+            <circle cx="43" cy="211" r="4" fill="#c4b5fd"/>
+            <circle cx="195" cy="220" r="3" fill="#fef08a"/>
+          </svg>
+        </div>
       </div>
       <div class="welcome-footer">
         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3 19 6v5c0 4.7-3 8-7 10-4-2-7-5.3-7-10V6l7-3Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="m9 12 2 2 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
