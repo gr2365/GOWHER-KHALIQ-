@@ -164,15 +164,16 @@
 .app-tabbar * { box-sizing: border-box; }
 .app-tabbar {
   position: absolute;
-  bottom: max(12px, env(safe-area-inset-bottom));
+  top: auto !important;
+  bottom: max(10px, env(safe-area-inset-bottom));
   left: 50%;
   display: grid;
-  width: min(460px, calc(100vw - 28px));
+  width: min(390px, calc(100vw - 36px));
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 5px;
-  padding: 7px;
+  gap: 3px;
+  padding: 5px;
   border: 1px solid #94a3b844;
-  border-radius: 22px;
+  border-radius: 18px;
   background: #090f1feF;
   box-shadow: 0 12px 40px #02061799, 0 0 30px #6366f114;
   backdrop-filter: blur(18px);
@@ -183,23 +184,26 @@
   position: relative;
   display: flex;
   min-width: 0;
-  min-height: 56px;
+  height: 46px;
+  min-height: 46px;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  padding: 6px 4px;
+  gap: 2px;
+  padding: 4px 3px;
   border: 0;
   border-radius: 15px;
+  appearance: none;
+  -webkit-appearance: none;
   color: #94a3b8;
   background: transparent;
-  font: 650 .7rem/1.1 system-ui, sans-serif;
+  font: 650 .64rem/1.1 system-ui, sans-serif;
   text-decoration: none;
   cursor: pointer;
   touch-action: manipulation;
   transition: color .16s, background .16s, transform .16s;
 }
-.app-tab svg { width: 21px; height: 21px; }
+.app-tab svg { width: 18px; height: 18px; }
 .app-tab:hover { color: #e2e8f0; background: #1e293b99; }
 .app-tab.active { color: #e0e7ff; background: linear-gradient(145deg, #3730a366, #1e293b99); }
 .app-tab.active svg { color: #a5b4fc; filter: drop-shadow(0 0 5px #818cf866); }
@@ -238,8 +242,8 @@ body[data-app-theme="dark"] :is(header, nav, footer) { color: #e2e8f0; }
     padding: 18px;
     border-radius: 20px;
   }
-  .app-tabbar { bottom: max(8px, env(safe-area-inset-bottom)); width: calc(100vw - 20px); border-radius: 19px; }
-  .app-tab { min-height: 53px; }
+  .app-tabbar { bottom: max(8px, env(safe-area-inset-bottom)); width: min(370px, calc(100vw - 28px)); border-radius: 16px; }
+  .app-tab { height: 43px; min-height: 43px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
