@@ -13,7 +13,7 @@
 .app-panel {
   position: absolute;
   right: max(20px, env(safe-area-inset-right));
-  bottom: calc(94px + env(safe-area-inset-bottom));
+  bottom: calc(76px + env(safe-area-inset-bottom));
   width: min(430px, calc(100vw - 32px));
   max-height: min(68vh, 560px);
   overflow: auto;
@@ -165,15 +165,15 @@
 .app-tabbar {
   position: absolute;
   top: auto !important;
-  bottom: max(10px, env(safe-area-inset-bottom));
+  bottom: max(8px, env(safe-area-inset-bottom));
   left: 50%;
   display: grid;
-  width: min(390px, calc(100vw - 36px));
+  width: min(300px, calc(100vw - 48px));
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 3px;
-  padding: 5px;
+  gap: 2px;
+  padding: 4px;
   border: 1px solid #94a3b844;
-  border-radius: 18px;
+  border-radius: 16px;
   background: #090f1feF;
   box-shadow: 0 12px 40px #02061799, 0 0 30px #6366f114;
   backdrop-filter: blur(18px);
@@ -184,26 +184,26 @@
   position: relative;
   display: flex;
   min-width: 0;
-  height: 46px;
-  min-height: 46px;
+  height: 40px;
+  min-height: 40px;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 2px;
   padding: 4px 3px;
   border: 0;
-  border-radius: 15px;
+  border-radius: 12px;
   appearance: none;
   -webkit-appearance: none;
   color: #94a3b8;
   background: transparent;
-  font: 650 .64rem/1.1 system-ui, sans-serif;
+  font: 650 .58rem/1.1 system-ui, sans-serif;
   text-decoration: none;
   cursor: pointer;
   touch-action: manipulation;
   transition: color .16s, background .16s, transform .16s;
 }
-.app-tab svg { width: 18px; height: 18px; }
+.app-tab svg { width: 16px; height: 16px; }
 .app-tab:hover { color: #e2e8f0; background: #1e293b99; }
 .app-tab.active { color: #e0e7ff; background: linear-gradient(145deg, #3730a366, #1e293b99); }
 .app-tab.active svg { color: #a5b4fc; filter: drop-shadow(0 0 5px #818cf866); }
@@ -235,15 +235,15 @@ body[data-app-theme="dark"] :is(header, nav, footer) { color: #e2e8f0; }
 @media (max-width: 600px) {
   .app-panel {
     right: 14px;
-    bottom: calc(88px + env(safe-area-inset-bottom));
+    bottom: calc(68px + env(safe-area-inset-bottom));
     left: 14px;
     width: auto;
     max-height: min(64vh, 520px);
     padding: 18px;
     border-radius: 20px;
   }
-  .app-tabbar { bottom: max(8px, env(safe-area-inset-bottom)); width: min(370px, calc(100vw - 28px)); border-radius: 16px; }
-  .app-tab { height: 43px; min-height: 43px; }
+  .app-tabbar { bottom: max(6px, env(safe-area-inset-bottom)); width: min(280px, calc(100vw - 40px)); border-radius: 14px; }
+  .app-tab { height: 38px; min-height: 38px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
