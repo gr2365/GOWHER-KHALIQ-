@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Explore interactive astronomy, geology, geography, games and study notes in Gowher Khaliq Space.">
+  <meta name="theme-color" content="#080d1b">
+  <title>Explore | Gowher Khaliq Space</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/app-icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/app-icon-192.png">
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body class="app-page">
+  <main class="app-page-content app-explore-page">
+    <header class="app-brand-row">
+      <a class="app-brand" href="/"><span class="app-brand-mark">✦</span><span>GK <strong>Space</strong></span></a>
+      <span class="app-online-pill"><span></span> LEARNING HUB</span>
+    </header>
+
+    <section class="app-hero">
+      <div class="app-hero-copy">
+        <span class="app-eyebrow">YOUR UNIVERSE OF DISCOVERY</span>
+        <h1>Explore a little<br><span>further.</span></h1>
+        <p>Find your next idea across Earth, space, and everything in between.</p>
+      </div>
+      <div class="app-hero-art" aria-hidden="true">
+        <div class="app-planet app-planet-large"></div>
+        <div class="app-planet app-planet-small"></div>
+        <span class="app-hero-star star-one">✦</span>
+        <span class="app-hero-star star-two">✧</span>
+        <span class="app-orbit"></span>
+      </div>
+    </section>
+
+    <section class="app-explore-section" aria-labelledby="toolsTitle">
+      <div class="app-title-row">
+        <div><span class="app-eyebrow">PICK YOUR PATH</span><h2 id="toolsTitle">Explore &amp; learn</h2></div>
+        <span id="app-explore-count" class="app-count" aria-live="polite"></span>
+      </div>
+      <label class="app-search">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.8" cy="10.8" r="7"/><path d="m16 16 5 5" stroke-linecap="round"/></svg>
+        <input id="app-explore-search" type="search" placeholder="Search tools, topics, notes..." autocomplete="off">
+        <kbd>⌕</kbd>
+      </label>
+      <div class="app-filter-row" role="group" aria-label="Filter learning resources">
+        <button class="active" type="button" data-explore-filter="all" aria-pressed="true">All</button>
+        <button type="button" data-explore-filter="space" aria-pressed="false">Space</button>
+        <button type="button" data-explore-filter="earth" aria-pressed="false">Earth</button>
+        <button type="button" data-explore-filter="games" aria-pressed="false">Games</button>
+        <button type="button" data-explore-filter="study" aria-pressed="false">Study</button>
+      </div>
+      <div class="app-resource-grid">
+        <a class="app-resource-card featured" href="/planet-tracker.html" data-explore-card data-category="space">
+          <span class="app-resource-icon purple">◉</span><span class="app-resource-tag">LIVE SKY</span>
+          <strong>Planet tracker</strong><span>Explore planets and track the sky in real time.</span><span class="app-resource-arrow">↗</span>
+        </a>
+        <a class="app-resource-card" href="/rock-detector.html" data-explore-card data-category="earth">
+          <span class="app-resource-icon green">◈</span><strong>Rock identifier</strong><span>Use your camera to investigate rocks and minerals.</span><span class="app-resource-arrow">↗</span>
+        </a>
+        <a class="app-resource-card" href="/solar-system-game.html" data-explore-card data-category="games space">
+          <span class="app-resource-icon orange">✺</span><strong>Solar system explorer</strong><span>Explore the planets in an interactive space game.</span><span class="app-resource-arrow">↗</span>
+        </a>
+        <a class="app-resource-card" href="/space-game.html" data-explore-card data-category="games space">
+          <span class="app-resource-icon pink">✦</span><strong>Galaxy Guardian</strong><span>Launch a mission and defend the galaxy.</span><span class="app-resource-arrow">↗</span>
+        </a>
+        <a class="app-resource-card" href="/quiz.html" data-explore-card data-category="games study">
+          <span class="app-resource-icon blue">?</span><strong>Knowledge quiz</strong><span>Test what you know and challenge yourself.</span><span class="app-resource-arrow">↗</span>
+        </a>
+        <a class="app-resource-card" href="/universe-origin-notes.html" data-explore-card data-category="space study">
+          <span class="app-resource-icon purple">✧</span><strong>Universe notes</strong><span>Discover the Big Bang, cosmic expansion and more.</span><span class="app-resource-arrow">↗</span>
+        </a>
+        <a class="app-resource-card" href="/geology-notes.html" data-explore-card data-category="earth study">
+          <span class="app-resource-icon green">◌</span><strong>Geology notes</strong><span>Learn about rocks, minerals and Earth's history.</span><span class="app-resource-arrow">↗</span>
+        </a>
+        <a class="app-resource-card" href="/physical-geography-notes.html" data-explore-card data-category="earth study">
+          <span class="app-resource-icon blue">⌁</span><strong>Geography notes</strong><span>Explore climate, landforms and Earth systems.</span><span class="app-resource-arrow">↗</span>
+        </a>
+        <a class="app-resource-card" href="/universe-pro.html" data-explore-card data-category="space study">
+          <span class="app-resource-icon gold">✦</span><strong>Universe Pro</strong><span>Access expanded lessons and member study material.</span><span class="app-resource-arrow">↗</span>
+        </a>
+      </div>
+    </section>
+
+    <footer class="app-page-footer">Curiosity looks good on you. Keep exploring. <span>✦</span></footer>
+  </main>
+  <script defer src="/app.js"></script>
+</body>
+</html>

@@ -14,269 +14,230 @@
     document.body.dataset.appTheme = theme;
     const themeButton = document.getElementById("app-theme-toggle");
     if (themeButton) {
-      themeButton.textContent = theme === "dark" ? "Use light theme" : "Use dark theme";
+      themeButton.textContent = theme === "dark" ? "Switch to light theme" : "Switch to dark theme";
       themeButton.setAttribute("aria-pressed", String(theme === "dark"));
     }
   }
 
-  applyTheme(storedTheme === "dark" || storedTheme === "light" ? storedTheme : systemTheme);
+  function readSavedPages() {
+    const stored = localStorage.getItem(savedPagesKey);
+    if (!stored) return [];
 
-  if (!immersivePaths.has(location.pathname)) {
-    const app = document.createElement("div");
-    app.className = "app-shell";
-    app.innerHTML = `
-      <section class="app-panel" id="app-panel" aria-label="App tools" hidden>
-        <div class="app-panel-header">
-          <div><span class="app-panel-eyebrow">GOWHER KHALIQ SPACE</span><h2 id="app-panel-title">Saved pages</h2></div>
-          <button class="app-panel-close" id="app-panel-close" type="button" aria-label="Close app panel">×</button>
-        </div>
-        <div id="app-panel-content"></div>
-      </section>
-      <nav class="app-tabbar" aria-label="App navigation">
-        <a class="app-tab" data-tab="home" href="/" aria-label="Home">
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2h-4v-7H9v7H5a2 2 0 0 1-2-2v-9Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Home</span>
-        </a>
-        <a class="app-tab" data-tab="explore" href="/#sheets" aria-label="Explore">
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.8" cy="10.8" r="7" stroke="currentColor" stroke-width="1.7"/><path d="m16 16 5 5M10.8 7.5v6.6m-3.3-3.3h6.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span>Explore</span>
-        </a>
-        <button class="app-tab" data-tab="saved" type="button" aria-label="Saved pages" aria-expanded="false">
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 3.8h12a1.5 1.5 0 0 1 1.5 1.5v16L12 17l-7.5 4.3v-16A1.5 1.5 0 0 1 6 3.8Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg><span>Saved</span>
-        </button>
-        <button class="app-tab" data-tab="account" type="button" aria-label="Account" aria-expanded="false">
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="8" r="3.5" stroke="currentColor" stroke-width="1.7"/><path d="M5 20a7 7 0 0 1 14 0" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span>Account</span>
-          <span class="account-indicator" id="app-account-indicator" hidden></span>
-        </button>
-      </nav>
-    `;
-    document.body.append(app);
+    try {
+      const pages = JSON.parse(stored);
+      return Array.isArray(pages)
+        ? pages.filter(page => {
+          if (!page || typeof page.title !== "string" || typeof page.url !== "string" || !page.url.startsWith("/")) return false;
+          return new URL(page.url, location.origin).origin === location.origin;
+        })
+        : [];
+    } catch {
+      return [];
+    }
+  }
 
-    const panel = document.getElementById("app-panel");
-    const panelTitle = document.getElementById("app-panel-title");
-    const panelContent = document.getElementById("app-panel-content");
-    const savedTab = app.querySelector('[data-tab="saved"]');
-    const accountTab = app.querySelector('[data-tab="account"]');
-    const closeButton = document.getElementById("app-panel-close");
-    const installButton = document.createElement("button");
+  function savePages(pages) {
+    localStorage.setItem(savedPagesKey, JSON.stringify(pages));
+  }
+
+  function renderSavedPage() {
+    const container = document.getElementById("app-saved-content");
+    if (!container) return;
+
+    let pages = readSavedPages();
+    const params = new URLSearchParams(location.search);
+    const requestedUrl = params.get("add");
+    if (requestedUrl && requestedUrl.startsWith("/")) {
+      const pageUrl = new URL(requestedUrl, location.origin);
+      if (pageUrl.origin === location.origin && !pages.some(page => page.url === requestedUrl)) {
+        pages = [...pages, {
+          title: params.get("title") || "Saved page",
+          url: requestedUrl
+        }];
+        savePages(pages);
+      }
+      history.replaceState(null, "", location.pathname);
+    }
+
+    container.replaceChildren();
+    const heading = document.createElement("div");
+    heading.className = "app-section-heading";
+    const title = document.createElement("h2");
+    title.textContent = "Your reading list";
+    const pageCount = document.createElement("span");
+    pageCount.className = "app-count";
+    pageCount.textContent = `${pages.length} ${pages.length === 1 ? "page" : "pages"}`;
+    heading.append(title, pageCount);
+    container.append(heading);
+
+    if (!pages.length) {
+      const empty = document.createElement("div");
+      empty.className = "app-empty-card";
+      const icon = document.createElement("span");
+      icon.className = "app-empty-icon";
+      icon.textContent = "✦";
+      const message = document.createElement("p");
+      message.textContent = "Pages you save will be ready here whenever you want to return.";
+      const explore = document.createElement("a");
+      explore.className = "app-button app-button-primary";
+      explore.href = "/explore.html";
+      explore.textContent = "Explore learning tools";
+      empty.append(icon, message, explore);
+      container.append(empty);
+      return;
+    }
+
+    const list = document.createElement("ul");
+    list.className = "app-saved-list";
+    pages.forEach(page => {
+      const item = document.createElement("li");
+      const link = document.createElement("a");
+      link.className = "app-saved-link";
+      link.href = page.url;
+      const pageTitle = document.createElement("strong");
+      pageTitle.textContent = page.title;
+      const pageUrl = document.createElement("span");
+      pageUrl.textContent = page.url;
+      link.append(pageTitle, pageUrl);
+
+      const remove = document.createElement("button");
+      remove.className = "app-button app-button-quiet";
+      remove.type = "button";
+      remove.textContent = "Remove";
+      remove.setAttribute("aria-label", `Remove ${page.title} from saved pages`);
+      remove.addEventListener("click", () => {
+        savePages(pages.filter(savedPage => savedPage.url !== page.url));
+        renderSavedPage();
+      });
+      item.append(link, remove);
+      list.append(item);
+    });
+    container.append(list);
+  }
+
+  function renderAccountPage() {
+    const container = document.getElementById("app-account-content");
+    if (!container) return;
+
     const isAppleMobile = /iPhone|iPad|iPod/.test(navigator.userAgent)
       || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
     let installPrompt;
-    let currentUser = null;
-    let currentAuth = null;
-    let authFailure = "";
-    let selectedTab = "";
 
-    function readSavedPages() {
-      const stored = localStorage.getItem(savedPagesKey);
-      if (!stored) return [];
+    function renderSettings() {
+      const settings = document.getElementById("app-settings");
+      if (!settings) return;
+      settings.replaceChildren();
 
-      try {
-        const pages = JSON.parse(stored);
-        return Array.isArray(pages)
-          ? pages.filter(page => {
-            if (!page || typeof page.title !== "string" || typeof page.url !== "string" || !page.url.startsWith("/")) return false;
-            return new URL(page.url, location.origin).origin === location.origin;
-          })
-          : [];
-      } catch {
-        return [];
-      }
-    }
-
-    let savedPages = readSavedPages();
-    const currentUrl = location.pathname + location.search + location.hash;
-
-    function savePages() {
-      localStorage.setItem(savedPagesKey, JSON.stringify(savedPages));
-    }
-
-    function setTabState(tab) {
-      [savedTab, accountTab].forEach(button => {
-        const active = button.dataset.tab === tab && !panel.hidden;
-        button.classList.toggle("active", active);
-        button.setAttribute("aria-expanded", String(active));
-      });
-    }
-
-    function closePanel() {
-      panel.hidden = true;
-      selectedTab = "";
-      setTabState("");
-    }
-
-    function makeButton(label, className, onClick) {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = className;
-      button.textContent = label;
-      button.addEventListener("click", onClick);
-      return button;
-    }
-
-    function makeLink(title, url, description) {
-      const link = document.createElement("a");
-      link.className = "app-quick-link";
-      link.href = url;
-      const heading = document.createElement("strong");
-      heading.textContent = title;
-      const text = document.createElement("span");
-      text.textContent = description;
-      link.append(heading, text);
-      return link;
-    }
-
-    function addQuickLinks(container, links) {
-      const grid = document.createElement("div");
-      grid.className = "app-quick-links";
-      links.forEach(item => grid.append(makeLink(...item)));
-      container.append(grid);
-    }
-
-    function renderSavedPages() {
-      panelContent.replaceChildren();
-      const heading = document.createElement("div");
-      heading.className = "app-section-heading";
-      const title = document.createElement("h3");
-      title.textContent = "Your reading list";
-      const saveCurrent = makeButton(
-        savedPages.some(page => page.url === currentUrl) ? "Remove this page" : "Save this page",
-        "app-secondary-button",
-        () => {
-          if (savedPages.some(page => page.url === currentUrl)) {
-            savedPages = savedPages.filter(page => page.url !== currentUrl);
-          } else {
-            savedPages.push({ title: document.title || "Saved page", url: currentUrl });
-          }
-          savePages();
-          renderSavedPages();
-        }
-      );
-      heading.append(title, saveCurrent);
-      panelContent.append(heading);
-
-      if (!savedPages.length) {
-        const empty = document.createElement("p");
-        empty.className = "app-empty-state";
-        empty.textContent = "Save notes, activities, and other pages to find them here.";
-        panelContent.append(empty);
-        return;
-      }
-
-      const list = document.createElement("ul");
-      list.className = "app-saved-list";
-      savedPages.forEach(page => {
-        const item = document.createElement("li");
-        const link = document.createElement("a");
-        const remove = makeButton("Remove", "app-remove-button", () => {
-          savedPages = savedPages.filter(savedPage => savedPage.url !== page.url);
-          savePages();
-          renderSavedPages();
-        });
-        link.href = page.url;
-        link.textContent = page.title;
-        item.append(link, remove);
-        list.append(item);
-      });
-      panelContent.append(list);
-    }
-
-    function updateAccountIndicator() {
-      document.getElementById("app-account-indicator").hidden = !currentUser;
-    }
-
-    function renderAccount() {
-      panelContent.replaceChildren();
-      updateAccountIndicator();
-
-      if (currentUser) {
-        const profile = document.createElement("div");
-        profile.className = "app-profile-card";
-        const avatar = document.createElement("div");
-        avatar.className = "app-avatar";
-        avatar.textContent = (currentUser.displayName || currentUser.email || "G").trim().charAt(0).toUpperCase();
-        const details = document.createElement("div");
-        details.className = "app-profile-details";
-        const name = document.createElement("strong");
-        name.textContent = currentUser.displayName || "Welcome back";
-        const email = document.createElement("span");
-        email.textContent = currentUser.email || "Signed-in account";
-        details.append(name, email);
-        profile.append(avatar, details);
-        panelContent.append(profile);
-
-        const signOut = makeButton("Sign out", "app-secondary-button app-signout-button", async () => {
-          signOut.disabled = true;
-          signOut.textContent = "Signing out…";
-          try {
-            await currentAuth.signOut();
-          } catch (error) {
-            console.error("Could not sign out.", error);
-            const status = panelContent.querySelector(".app-account-status");
-            status.textContent = "Could not sign out. Check your connection and try again.";
-            status.dataset.state = "error";
-            signOut.disabled = false;
-            signOut.textContent = "Sign out";
-          }
-        });
-        panelContent.append(signOut);
-      } else {
-        const message = document.createElement("p");
-        message.className = "app-empty-state";
-        message.textContent = authFailure || "Sign in to see your account and access member features.";
-        panelContent.append(message);
-        const authLinks = document.createElement("div");
-        authLinks.className = "app-auth-actions";
-        authLinks.append(
-          makeLink("Sign in", "/login.html", "Continue to your account"),
-          makeLink("Create account", "/signup.html", "Join the learning space")
-        );
-        panelContent.append(authLinks);
-      }
-
-      const settingsTitle = document.createElement("h3");
-      settingsTitle.className = "app-settings-title";
-      settingsTitle.textContent = "App settings";
-      panelContent.append(settingsTitle);
-
-      const settings = document.createElement("div");
-      settings.className = "app-settings";
-      const themeButton = makeButton(
-        document.body.dataset.appTheme === "dark" ? "Use light theme" : "Use dark theme",
-        "app-secondary-button",
-        () => {
-          const nextTheme = document.body.dataset.appTheme === "dark" ? "light" : "dark";
-          localStorage.setItem(themeKey, nextTheme);
-          applyTheme(nextTheme);
-          themeButton.textContent = nextTheme === "dark" ? "Use light theme" : "Use dark theme";
-        }
-      );
+      const themeButton = document.createElement("button");
+      themeButton.className = "app-button app-button-secondary";
       themeButton.id = "app-theme-toggle";
+      themeButton.type = "button";
+      themeButton.textContent = document.body.dataset.appTheme === "dark" ? "Switch to light theme" : "Switch to dark theme";
       themeButton.setAttribute("aria-pressed", String(document.body.dataset.appTheme === "dark"));
+      themeButton.addEventListener("click", () => {
+        const nextTheme = document.body.dataset.appTheme === "dark" ? "light" : "dark";
+        localStorage.setItem(themeKey, nextTheme);
+        applyTheme(nextTheme);
+      });
       settings.append(themeButton);
 
-      if (isAppleMobile && !navigator.standalone) {
-        installButton.textContent = "Add to Home Screen";
-        installButton.hidden = false;
-      }
-      if (!installButton.hidden) settings.append(installButton);
+      const installButton = document.createElement("button");
+      installButton.className = "app-button app-button-secondary";
+      installButton.type = "button";
+      installButton.textContent = isAppleMobile && !navigator.standalone ? "Add to Home Screen" : "Install app";
+      installButton.hidden = !installPrompt && !(isAppleMobile && !navigator.standalone);
+      installButton.addEventListener("click", async () => {
+        const status = document.getElementById("app-account-status");
+        if (!installPrompt) {
+          status.textContent = isAppleMobile
+            ? "In Safari, tap Share, then choose Add to Home Screen."
+            : "Use your browser menu to install this app.";
+          return;
+        }
+        try {
+          await installPrompt.prompt();
+          installPrompt = null;
+          installButton.hidden = true;
+        } catch (error) {
+          console.error("Could not start app installation.", error);
+          status.textContent = "Could not open the install prompt. Use your browser menu to install this app.";
+        }
+      });
+      settings.append(installButton);
 
       const status = document.createElement("p");
-      status.className = "app-account-status";
+      status.className = "app-status";
+      status.id = "app-account-status";
       status.setAttribute("role", "status");
       status.setAttribute("aria-live", "polite");
       status.textContent = navigator.onLine
-        ? "Online · public study pages are available offline after loading."
-        : "Offline · cached study pages are available.";
+        ? "Online · public learning pages are available offline after loading."
+        : "Offline · cached public learning pages are available.";
       settings.append(status);
-      panelContent.append(settings);
     }
 
-    function openPanel(tab) {
-      selectedTab = tab;
-      panel.hidden = false;
-      panelTitle.textContent = tab === "account" ? "Your account" : "Saved pages";
-      setTabState(tab);
-      if (tab === "account") renderAccount();
-      else renderSavedPages();
+    function renderSignedOut(errorMessage = "") {
+      container.replaceChildren();
+      const card = document.createElement("section");
+      card.className = "app-account-card";
+      const avatar = document.createElement("div");
+      avatar.className = "app-account-avatar";
+      avatar.textContent = "✦";
+      const title = document.createElement("h2");
+      title.textContent = "Your learning space";
+      const message = document.createElement("p");
+      message.textContent = errorMessage || "Sign in to manage your account and continue your learning journey.";
+      const actions = document.createElement("div");
+      actions.className = "app-account-actions";
+      const signIn = document.createElement("a");
+      signIn.className = "app-button app-button-primary";
+      signIn.href = "/login.html";
+      signIn.textContent = "Sign in";
+      const signUp = document.createElement("a");
+      signUp.className = "app-button app-button-secondary";
+      signUp.href = "/signup.html";
+      signUp.textContent = "Create account";
+      actions.append(signIn, signUp);
+      card.append(avatar, title, message, actions);
+      container.replaceChildren(card);
+      renderSettings();
+    }
+
+    function renderSignedIn(user, auth) {
+      container.replaceChildren();
+      const card = document.createElement("section");
+      card.className = "app-account-card";
+      const avatar = document.createElement("div");
+      avatar.className = "app-account-avatar";
+      avatar.textContent = (user.displayName || user.email || "G").trim().charAt(0).toUpperCase();
+      const title = document.createElement("h2");
+      title.textContent = user.displayName || "Welcome back";
+      const email = document.createElement("p");
+      email.textContent = user.email || "Signed-in account";
+      const badge = document.createElement("span");
+      badge.className = "app-account-badge";
+      badge.textContent = "Signed in";
+      const signOut = document.createElement("button");
+      signOut.className = "app-button app-button-secondary";
+      signOut.type = "button";
+      signOut.textContent = "Sign out";
+      signOut.addEventListener("click", async () => {
+        signOut.disabled = true;
+        signOut.textContent = "Signing out…";
+        try {
+          await auth.signOut();
+        } catch (error) {
+          console.error("Could not sign out.", error);
+          const status = document.getElementById("app-account-status");
+          status.textContent = "Could not sign out. Check your connection and try again.";
+          status.dataset.state = "error";
+          signOut.disabled = false;
+          signOut.textContent = "Sign out";
+        }
+      });
+      card.append(avatar, badge, title, email, signOut);
+      container.replaceChildren(card);
+      renderSettings();
     }
 
     function loadScript(src) {
@@ -311,82 +272,122 @@
       return firebaseApp.auth();
     }
 
-    app.querySelectorAll("[data-tab]").forEach(button => {
-      if (button.tagName === "A") return;
-      button.addEventListener("click", () => {
-        if (!panel.hidden && selectedTab === button.dataset.tab) {
-          closePanel();
-          return;
-        }
-        openPanel(button.dataset.tab);
-      });
-    });
-
-    closeButton.addEventListener("click", closePanel);
-    document.addEventListener("keydown", event => {
-      if (event.key === "Escape" && !panel.hidden) closePanel();
-    });
-
-    installButton.type = "button";
-    installButton.className = "app-secondary-button";
-    installButton.hidden = true;
-    installButton.addEventListener("click", async () => {
-      const status = panelContent.querySelector(".app-account-status");
-      if (!installPrompt) {
-        if (isAppleMobile) status.textContent = "In Safari, tap Share, then choose Add to Home Screen.";
-        return;
-      }
-      try {
-        await installPrompt.prompt();
-        installPrompt = null;
-        installButton.hidden = true;
-      } catch (error) {
-        console.error("Could not start app installation.", error);
-        status.textContent = "Could not open the install prompt. Use your browser menu to install this app.";
-      }
-    });
-
+    renderSignedOut("Checking your account…");
     window.addEventListener("beforeinstallprompt", event => {
       event.preventDefault();
       installPrompt = event;
-      if (selectedTab === "account") renderAccount();
+      renderSettings();
     });
     window.addEventListener("appinstalled", () => {
       installPrompt = null;
-      installButton.hidden = true;
-      if (selectedTab === "account") renderAccount();
+      renderSettings();
     });
-    window.addEventListener("online", () => {
-      if (selectedTab === "account") renderAccount();
-    });
-    window.addEventListener("offline", () => {
-      if (selectedTab === "account") renderAccount();
-    });
+    window.addEventListener("online", renderSettings);
+    window.addEventListener("offline", renderSettings);
 
     getFirebaseAuth().then(auth => {
-      currentAuth = auth;
       auth.onAuthStateChanged(user => {
-        currentUser = user;
-        authFailure = "";
-        updateAccountIndicator();
-        if (selectedTab === "account") renderAccount();
+        if (user) renderSignedIn(user, auth);
+        else renderSignedOut();
       });
     }).catch(error => {
       console.error("Could not load account status.", error);
-      authFailure = "Account details are unavailable right now. You can still open sign in or create an account.";
-      if (selectedTab === "account") renderAccount();
+      renderSignedOut("Account details are unavailable right now. You can still sign in or create an account.");
     });
-
-    if (location.hash === "#sheets") {
-      app.querySelector('[data-tab="explore"]').classList.add("active");
-    } else if (location.pathname === "/" || location.pathname === "/index.html") {
-      app.querySelector('[data-tab="home"]').classList.add("active");
-    }
   }
+
+  applyTheme(storedTheme === "dark" || storedTheme === "light" ? storedTheme : systemTheme);
+
+  if (!immersivePaths.has(location.pathname)) {
+    document.body.classList.add("has-app-tabs");
+    const tabs = [
+      { id: "home", label: "Home", href: "/", icon: '<path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2h-4v-7H9v7H5a2 2 0 0 1-2-2v-9Z"/>' },
+      { id: "explore", label: "Explore", href: "/explore.html", icon: '<circle cx="10.8" cy="10.8" r="7"/><path d="m16 16 5 5M10.8 7.5v6.6m-3.3-3.3h6.6"/>' },
+      { id: "saved", label: "Saved", href: "/saved.html", icon: '<path d="M6 3.8h12a1.5 1.5 0 0 1 1.5 1.5v16L12 17l-7.5 4.3v-16A1.5 1.5 0 0 1 6 3.8Z"/>' },
+      { id: "account", label: "Account", href: "/account.html", icon: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/>' }
+    ];
+    const nav = document.createElement("nav");
+    nav.className = "app-tabbar";
+    nav.setAttribute("aria-label", "App navigation");
+    tabs.forEach(tab => {
+      const link = document.createElement("a");
+      link.className = "app-tab";
+      if (tab.id === "saved" && location.pathname !== "/saved.html") {
+        const savedUrl = new URL(tab.href, location.origin);
+        savedUrl.searchParams.set("add", location.pathname + location.search + location.hash);
+        savedUrl.searchParams.set("title", document.title || "Saved page");
+        link.href = savedUrl.pathname + savedUrl.search;
+      } else {
+        link.href = tab.href;
+      }
+      link.setAttribute("aria-label", tab.label);
+      const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      icon.setAttribute("viewBox", "0 0 24 24");
+      icon.setAttribute("fill", "none");
+      icon.setAttribute("aria-hidden", "true");
+      icon.innerHTML = tab.icon;
+      icon.querySelectorAll("path,circle").forEach(shape => {
+        shape.setAttribute("stroke", "currentColor");
+        shape.setAttribute("stroke-width", "1.7");
+        shape.setAttribute("stroke-linecap", "round");
+        shape.setAttribute("stroke-linejoin", "round");
+      });
+      const label = document.createElement("span");
+      label.textContent = tab.label;
+      link.append(icon, label);
+
+      const active = (tab.id === "home" && (location.pathname === "/" || location.pathname === "/index.html"))
+        || (tab.id === "explore" && location.pathname === "/explore.html")
+        || (tab.id === "saved" && location.pathname === "/saved.html")
+        || (tab.id === "account" && location.pathname === "/account.html");
+      if (active) {
+        link.classList.add("active");
+        link.setAttribute("aria-current", "page");
+      }
+      nav.append(link);
+    });
+    document.body.append(nav);
+  }
+
+  renderSavedPage();
+  renderAccountPage();
 
   if ("serviceWorker" in navigator && window.isSecureContext) {
     navigator.serviceWorker.register("/sw.js").catch(error => {
       console.error("The offline app could not be started.", error);
     });
+  }
+
+  const search = document.getElementById("app-explore-search");
+  const filterButtons = document.querySelectorAll("[data-explore-filter]");
+  const cards = document.querySelectorAll("[data-explore-card]");
+  const resultCount = document.getElementById("app-explore-count");
+  if (search && cards.length) {
+    let activeFilter = "all";
+    function filterCards() {
+      const query = search.value.trim().toLowerCase();
+      let visibleCount = 0;
+      cards.forEach(card => {
+        const matchesQuery = card.textContent.toLowerCase().includes(query);
+        const matchesCategory = activeFilter === "all" || card.dataset.category.split(" ").includes(activeFilter);
+        const visible = matchesQuery && matchesCategory;
+        card.hidden = !visible;
+        if (visible) visibleCount += 1;
+      });
+      if (resultCount) resultCount.textContent = `${visibleCount} ${visibleCount === 1 ? "resource" : "resources"}`;
+    }
+    search.addEventListener("input", filterCards);
+    filterButtons.forEach(button => {
+      button.addEventListener("click", () => {
+        activeFilter = button.dataset.exploreFilter;
+        filterButtons.forEach(filter => {
+          const active = filter === button;
+          filter.classList.toggle("active", active);
+          filter.setAttribute("aria-pressed", String(active));
+        });
+        filterCards();
+      });
+    });
+    filterCards();
   }
 })();
