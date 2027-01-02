@@ -1,4 +1,4 @@
-const CACHE_NAME = "gk-space-v5";
+const CACHE_NAME = "gk-space-v8";
 const PRECACHE_URLS = [
   "/",
   "/index.html",
@@ -9,6 +9,9 @@ const PRECACHE_URLS = [
   "/icons/app-icon-192.png",
   "/icons/app-icon-512.png",
   "/offline.html",
+  "/explore.html",
+  "/saved.html",
+  "/account.html",
   "/geology-notes.html",
   "/physical-geography-notes.html",
   "/universe-origin-notes.html",
@@ -18,6 +21,9 @@ const PRECACHE_URLS = [
 const CACHEABLE_PAGES = new Set([
   "/",
   "/index.html",
+  "/explore.html",
+  "/saved.html",
+  "/account.html",
   "/geology-notes.html",
   "/physical-geography-notes.html",
   "/universe-origin-notes.html",
